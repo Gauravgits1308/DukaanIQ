@@ -1,0 +1,329 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import type { NavItemConfig } from '../../config/navigation';
+import { cn } from '../../lib/cn';
+import { BrandLogo } from '../brand/BrandLogo';
+import { Avatar } from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { Dropdown } from '../ui/Dropdown';
+import { Icon } from '../ui/Icon';
+import { Tooltip } from '../ui/Tooltip';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { ThemeSwitcher } from './ThemeSwitcher';
+
+const SIDEBAR_STORAGE_KEY = 'dukaaniq-sidebar-collapsed';
+
+function getInitialCollapsed(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export interface AppShellProps {
+  panel: 'owner' | 'staff';
+  navItems: NavItemConfig[];
+}
+
+export function AppShell({ panel, navItems }: AppShellProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage access errors.
+      }
+      return next;
+    });
+  };
+
+  const panelLabel =
+    panel === 'owner' ? t('common:navigation.ownerPanel') : t('common:navigation.staffPanel');
+  const mobilePrimaryItems = navItems.slice(0, 4);
+  const posPath = panel === 'owner' ? '/app/demo/pos' : '/staff/demo/pos';
+
+  const renderSidebarLinks = (isCollapsed: boolean, onNavigate?: () => void) => (
+    <nav aria-label={panelLabel} className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
+      {navItems.map((item) => {
+        const label = t(item.labelKey);
+        const link = (
+          <NavLink
+            key={item.id}
+            to={item.to}
+            end={item.end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn(
+                'flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm font-medium transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+                isCollapsed && 'justify-center px-0',
+                isActive
+                  ? 'bg-primary text-on-primary shadow-[var(--shadow-card)]'
+                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+              )
+            }
+          >
+            <Icon name={item.icon} size="md" />
+            {!isCollapsed && (
+              <>
+                <span className="truncate">{label}</span>
+                {item.badgeKey && (
+                  <span className="ml-auto rounded-[var(--radius-sm)] bg-secondary-container px-1.5 py-0.5 text-[10px] font-semibold text-on-secondary-container">
+                    {t(item.badgeKey)}
+                  </span>
+                )}
+              </>
+            )}
+          </NavLink>
+        );
+
+        return isCollapsed ? (
+          <Tooltip
+            key={item.id}
+            content={label}
+            position="right"
+            className="flex w-full justify-center"
+          >
+            {link}
+          </Tooltip>
+        ) : (
+          link
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-background text-on-background">
+      {/* Desktop Sticky Sidebar (248px expanded / 72px collapsed) */}
+      <aside
+        className={cn(
+          'no-print sticky top-0 hidden h-screen shrink-0 flex-col border-r border-outline-variant bg-surface transition-[width] duration-[200ms] md:flex',
+          collapsed ? 'w-[72px]' : 'w-[248px]',
+        )}
+      >
+        <div
+          className={cn(
+            'flex h-16 shrink-0 items-center border-b border-outline-variant px-4',
+            collapsed ? 'justify-center px-2' : 'justify-between',
+          )}
+        >
+          <Link to={navItems[0]?.to ?? '/'} className="inline-flex items-center">
+            <BrandLogo context={collapsed ? 'sidebar-collapsed' : 'sidebar-expanded'} />
+          </Link>
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={t('common:collapseSidebar')}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+            >
+              <Icon name="dock_to_right" size="sm" />
+            </button>
+          )}
+        </div>
+
+        {collapsed && (
+          <div className="flex justify-center border-b border-outline-variant py-2">
+            <Tooltip content={t('common:expandSidebar')} position="right">
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={t('common:expandSidebar')}
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[var(--radius-md)] text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+              >
+                <Icon name="dock_to_left" size="sm" />
+              </button>
+            </Tooltip>
+          </div>
+        )}
+
+        {!collapsed && (
+          <div className="mx-3 mt-3 rounded-[var(--radius-lg)] border border-outline-variant bg-surface-container-low px-3 py-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-primary-container text-primary">
+                <Icon name="storefront" size="sm" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-on-surface">
+                  {t('common:navigation.shopNameSample')}
+                </p>
+                <p className="truncate text-[11px] text-on-surface-variant">
+                  {panelLabel} • {t('common:navigation.shopLocationSample')}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {renderSidebarLinks(collapsed)}
+
+        <div className="border-t border-outline-variant p-3">
+          <div className={cn('flex items-center gap-2.5', collapsed && 'justify-center')}>
+            <Avatar name={panel === 'owner' ? 'Rahul Sharma' : 'Staff User'} size="sm" />
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-on-surface">{panelLabel}</p>
+                <p className="truncate text-[11px] text-on-surface-variant">
+                  {t('common:brandName')}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer ("More" sheet) */}
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="absolute inset-0 bg-charcoal/50"
+            aria-hidden="true"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-[248px] flex-col border-r border-outline-variant bg-surface shadow-[var(--shadow-overlay)]">
+            <div className="flex h-16 items-center justify-between border-b border-outline-variant px-4">
+              <BrandLogo context="sidebar-expanded" />
+              <Button
+                variant="ghost"
+                size="icon"
+                leftIcon="close"
+                aria-label={t('common:close')}
+                onClick={() => setMobileDrawerOpen(false)}
+              />
+            </div>
+            {renderSidebarLinks(false, () => setMobileDrawerOpen(false))}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur md:px-6">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              leftIcon="menu"
+              aria-label={t('common:more')}
+              onClick={() => setMobileDrawerOpen(true)}
+              className="md:hidden"
+            />
+            <Link to={navItems[0]?.to ?? '/'} className="md:hidden">
+              <BrandLogo context="mobile" />
+            </Link>
+            <div className="hidden min-w-0 flex-col md:flex">
+              <span className="text-xs text-on-surface-variant">
+                {t('common:brandName')} / {panelLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon="point_of_sale"
+              onClick={() => navigate(posPath)}
+              className="hidden sm:inline-flex"
+            >
+              {t('dashboard:quickBill')}
+            </Button>
+
+            <LanguageSwitcher />
+            <ThemeSwitcher className="hidden sm:inline-flex" />
+
+            <Button
+              variant="ghost"
+              size="icon"
+              leftIcon="notifications"
+              aria-label={t('common:notifications')}
+            />
+
+            <Dropdown
+              trigger={
+                <span className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low p-1 pr-2.5">
+                  <Avatar name={panel === 'owner' ? 'Rahul Sharma' : 'Staff User'} size="sm" />
+                  <Icon name="expand_more" size="sm" className="text-on-surface-variant" />
+                </span>
+              }
+              items={[
+                {
+                  id: 'auth',
+                  label: t('common:navigation.authPreview'),
+                  icon: 'login',
+                  onSelect: () => navigate('/welcome'),
+                },
+                {
+                  id: 'owner',
+                  label: t('common:navigation.ownerPreview'),
+                  icon: 'storefront',
+                  onSelect: () => navigate('/app/demo/dashboard'),
+                },
+                {
+                  id: 'staff',
+                  label: t('common:navigation.staffPreview'),
+                  icon: 'badge',
+                  onSelect: () => navigate('/staff/demo/dashboard'),
+                },
+                ...(import.meta.env.DEV
+                  ? [
+                      {
+                        id: 'admin',
+                        label: t('common:navigation.adminPreview'),
+                        icon: 'admin_panel_settings',
+                        onSelect: () => navigate('/admin'),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-6 md:px-6 md:pb-8">
+          <Outlet />
+        </main>
+
+        {/* Mobile Bottom Navigation (4 primary actions + More sheet; clears content via pb-24) */}
+        <nav
+          aria-label={panelLabel}
+          className="no-print fixed bottom-0 left-0 right-0 z-30 grid h-16 grid-cols-5 border-t border-outline-variant bg-surface/98 backdrop-blur md:hidden"
+        >
+          {mobilePrimaryItems.map((item) => (
+            <NavLink
+              key={item.id}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cn(
+                  'flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors',
+                  isActive ? 'text-primary' : 'text-on-surface-variant',
+                )
+              }
+            >
+              <Icon name={item.icon} size="md" />
+              <span className="max-w-full truncate px-1">{t(item.labelKey)}</span>
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen(true)}
+            className="flex min-h-[44px] cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-on-surface-variant"
+          >
+            <Icon name="more_horiz" size="md" />
+            <span>{t('common:more')}</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  );
+}

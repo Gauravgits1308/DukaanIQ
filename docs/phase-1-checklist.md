@@ -3,10 +3,12 @@
 ## In Scope (Implemented)
 
 - [x] Preserve existing root assets (`DukaanIQ_Product_Architecture_Blueprint_v1.pdf`, `Product_Logo.png`)
-- [x] Root npm workspace configuration (`client`, `server`) + root scripts
+- [x] Root npm workspace configuration (`packages/*`, `client`, `server`) + root scripts
+- [x] Shared `@dukaaniq/contracts` package using Zod 4 schemas and inferred TypeScript types
+- [x] Patched Mongoose 9 (`mongodb` 7.9.x) and Zod 4 (`0` npm audit advisories)
 - [x] Consistent linting and formatting (`.editorconfig`, `.prettierrc.json`, `eslint.config.mjs`, `ml-service/pyproject.toml`)
 - [x] Root and service-level `.gitignore` and `.env.example` templates
-- [x] Express + TypeScript backend skeleton with validated env, `helmet`, `cors`, request IDs, centralized error handler, graceful shutdown
+- [x] Express + TypeScript backend skeleton with hardened env validation (production requirements, empty optional URL handling), `helmet`, explicit `cors`, request IDs, centralized error handler, and timeout-bounded graceful shutdown
 - [x] Real `GET /api/v1/health` endpoint reporting uptime, environment, version, and honest MongoDB connection state
 - [x] React + TypeScript + Vite + Tailwind CSS frontend skeleton using DukaanIQ brand palette
 - [x] Frontend → backend communication via typed fetch client and Vite `/api` proxy

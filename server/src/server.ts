@@ -6,7 +6,10 @@ async function bootstrap(): Promise<void> {
   try {
     await connectDatabase();
   } catch (error) {
-    console.error('[db] Initial MongoDB connection failed:', error);
+    console.error(
+      '[db] Initial MongoDB connection failed:',
+      error instanceof Error ? error.message : 'Unknown connection error',
+    );
     if (env.NODE_ENV === 'production') {
       process.exit(1);
     }
@@ -20,15 +23,50 @@ async function bootstrap(): Promise<void> {
     );
   });
 
+  let isShuttingDown = false;
+
   const shutdown = (signal: NodeJS.Signals): void => {
-    console.info(`[server] Received ${signal}. Shutting down gracefully...`);
-    server.close(async () => {
+    if (isShuttingDown) {
+      console.warn(`[server] Shutdown already in progress; ignoring duplicate ${signal}.`);
+      return;
+    }
+
+    isShuttingDown = true;
+    console.info(
+      `[server] Received ${signal}. Stopping new connections (timeout: ${env.SHUTDOWN_TIMEOUT_MS}ms)...`,
+    );
+
+    const forceShutdownTimer = setTimeout(() => {
+      console.error(
+        `[server] Graceful shutdown timed out after ${env.SHUTDOWN_TIMEOUT_MS}ms. Forcing exit.`,
+      );
+      server.closeAllConnections();
+      process.exit(1);
+    }, env.SHUTDOWN_TIMEOUT_MS);
+    forceShutdownTimer.unref();
+
+    server.close(async (closeError) => {
+      let exitCode = 0;
+
+      if (closeError) {
+        console.error('[server] Error while closing HTTP server:', closeError.message);
+        exitCode = 1;
+      } else {
+        console.info('[server] HTTP server closed; all in-flight requests finished.');
+      }
+
       try {
         await disconnectDatabase();
-        process.exit(0);
-      } catch (error) {
-        console.error('[server] Error during shutdown:', error);
-        process.exit(1);
+      } catch (dbError) {
+        console.error(
+          '[server] Error while disconnecting from MongoDB:',
+          dbError instanceof Error ? dbError.message : 'Unknown database error',
+        );
+        exitCode = 1;
+      } finally {
+        clearTimeout(forceShutdownTimer);
+        console.info(`[server] Shutdown complete (exit code ${exitCode}).`);
+        process.exit(exitCode);
       }
     });
   };

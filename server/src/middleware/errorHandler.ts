@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env.js';
 import { AppError } from '../shared/errors/AppError.js';
-import type { ApiErrorResponse } from '../shared/types/api.js';
+import type { ApiErrorResponse } from '@dukaaniq/contracts';
 
 export function errorHandler(
   err: unknown,

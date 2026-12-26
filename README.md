@@ -15,20 +15,22 @@ DukaanIQ combines daily retail operations (inventory, POS billing, purchases, su
 
 ```text
 DukaanIQ/
+├── packages/
+│   └── contracts/ # Shared Zod 4 API contracts and inferred TypeScript types
 ├── client/        # React + TypeScript + Vite + Tailwind CSS frontend
 ├── server/        # Node.js + Express + TypeScript backend (modular monolith)
 ├── ml-service/    # Python + FastAPI service foundation (Pandas, NumPy, scikit-learn)
 ├── docs/          # Architecture decisions, trade-offs, and phase checklists
 ├── eslint.config.mjs
 ├── .prettierrc.json
-└── package.json   # npm workspaces (`client`, `server`) and root scripts
+└── package.json   # npm workspaces (`packages/*`, `client`, `server`) and root scripts
 ```
 
 ## Prerequisites
 
-- Node.js `>= 20.0.0` and npm `>= 10.0.0`
-- Python `>= 3.11` (for `ml-service/`)
-- MongoDB (optional in Phase 1; required starting in Phase 2)
+- Node.js `>= 20.19.0` and npm `>= 10.0.0`
+- Python `3.13` (recommended for `ml-service/`; `pyproject.toml` supports `>= 3.11`)
+- MongoDB (optional in Phase 1 development; required when `NODE_ENV=production` and starting in Phase 2)
 
 ## Environment Setup
 
@@ -66,23 +68,39 @@ npm run dev:client
 npm run dev:server
 ```
 
-### 3. Optional: Run the ML service skeleton
+### 3. Running the compiled backend directly
 
-See [ml-service/README.md](ml-service/README.md) for Python virtual environment setup and running `uvicorn` on `http://localhost:8000/health`.
+After running `npm run build`, start the compiled backend using the npm workspace script (recommended — npm sets the working directory to `server/`, so `dotenv/config` reads `server/.env`):
+
+```bash
+npm start -w @dukaaniq/server
+```
+
+If you invoke `node` directly, run it from inside `server/` (because `dotenv/config` looks for `.env` in the current working directory):
+
+```bash
+cd server && node dist/server.js
+```
+
+> **Production note:** When `NODE_ENV=production`, both `MONGODB_URI` and `CLIENT_ORIGIN` are strictly required at startup (no localhost fallback is allowed).
+
+### 4. Optional: Run the ML service skeleton
+
+See [ml-service/README.md](ml-service/README.md) for isolated Python 3.13 virtual environment setup and running `uvicorn` on `http://127.0.0.1:8000/health`.
 
 ## Useful Root Scripts
 
-| Script                 | Purpose                                                        |
-| ---------------------- | -------------------------------------------------------------- |
-| `npm run dev`          | Run `client` and `server` dev servers concurrently             |
-| `npm run dev:client`   | Run only the Vite frontend dev server                          |
-| `npm run dev:server`   | Run only the Express backend dev server (watch mode via `tsx`) |
-| `npm run build`        | Type-check/compile `server` and build `client` for production  |
-| `npm run typecheck`    | Run `tsc --noEmit` across `server` and `client`                |
-| `npm run lint`         | Run ESLint across `client` and `server`                        |
-| `npm run lint:fix`     | Run ESLint with auto-fix                                       |
-| `npm run format`       | Format repository files with Prettier                          |
-| `npm run format:check` | Verify formatting without modifying files                      |
+| Script                 | Purpose                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `npm run dev`          | Build `@dukaaniq/contracts`, then run `client` and `server` dev servers        |
+| `npm run dev:client`   | Build `@dukaaniq/contracts`, then run only the Vite frontend dev server        |
+| `npm run dev:server`   | Build `@dukaaniq/contracts`, then run only the Express backend dev server      |
+| `npm run build`        | Build `@dukaaniq/contracts`, compile `server`, and build `client`              |
+| `npm run typecheck`    | Build `@dukaaniq/contracts` and run `tsc --noEmit` across all JS/TS workspaces |
+| `npm run lint`         | Run ESLint across `packages`, `client`, and `server`                           |
+| `npm run lint:fix`     | Run ESLint with auto-fix                                                       |
+| `npm run format`       | Format repository files with Prettier                                          |
+| `npm run format:check` | Verify formatting without modifying files                                      |
 
 ## Documentation
 

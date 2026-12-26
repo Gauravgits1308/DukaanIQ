@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
-import type { DatabaseStatus } from '../../shared/types/api.js';
+import type { DatabaseStatus } from '@dukaaniq/contracts';
 
 const READY_STATE_MAP: Record<number, Exclude<DatabaseStatus, 'not_configured'>> = {
   0: 'disconnected',

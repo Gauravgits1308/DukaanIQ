@@ -1,0 +1,1827 @@
+<!doctype html>
+<html lang="en" class>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DukaanIQ — Master Design System</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+      /** @type {import('tailwindcss').Config} */
+      globalThis.tailwind = globalThis.tailwind || {};
+      globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              'forest-green': '#145A43',
+              saffron: '#E6A23C',
+              'warm-ivory': '#F8F6EF',
+              charcoal: '#202923',
+              'light-primary': '#145A43',
+              'light-on-primary': '#FFFFFF',
+              'light-primary-container': '#E3EFEA',
+              'light-on-primary-container': '#0B3B2B',
+              'light-secondary': '#835500',
+              'light-on-secondary': '#FFFFFF',
+              'light-secondary-container': '#FDF1DC',
+              'light-on-secondary-container': '#5A3A00',
+              'light-background': '#F8F6EF',
+              'light-on-background': '#202923',
+              'light-surface': '#FFFFFF',
+              'light-surface-dim': '#EFECE3',
+              'light-surface-container-low': '#FBF9F4',
+              'light-surface-container': '#F4F1E8',
+              'light-surface-container-high': '#EAE6DC',
+              'light-on-surface': '#202923',
+              'light-on-surface-variant': '#4A554E',
+              'light-outline': '#727D76',
+              'light-outline-variant': '#D6D3C9',
+              'light-success': '#15803D',
+              'light-on-success': '#FFFFFF',
+              'light-success-container': '#DCFCE7',
+              'light-on-success-container': '#14532D',
+              'light-warning': '#904D00',
+              'light-on-warning': '#FFFFFF',
+              'light-warning-container': '#FEF3C7',
+              'light-on-warning-container': '#78350F',
+              'light-error': '#BA1A1A',
+              'light-on-error': '#FFFFFF',
+              'light-error-container': '#FEE2E2',
+              'light-on-error-container': '#7F1D1D',
+              'dark-primary': '#63B995',
+              'dark-on-primary': '#002B1D',
+              'dark-primary-container': '#145A43',
+              'dark-on-primary-container': '#D2F4E5',
+              'dark-secondary': '#E6A23C',
+              'dark-on-secondary': '#2B1900',
+              'dark-secondary-container': '#4A320C',
+              'dark-on-secondary-container': '#FFE0B2',
+              'dark-background': '#131915',
+              'dark-on-background': '#E6ECE8',
+              'dark-surface': '#1A221D',
+              'dark-surface-dim': '#0F1411',
+              'dark-surface-container-low': '#1E2721',
+              'dark-surface-container': '#242E28',
+              'dark-surface-container-high': '#2C3831',
+              'dark-on-surface': '#E6ECE8',
+              'dark-on-surface-variant': '#A8B3AC',
+              'dark-outline': '#6E7A73',
+              'dark-outline-variant': '#2F3A33',
+              'dark-success': '#5EBF74',
+              'dark-on-success': '#003012',
+              'dark-success-container': '#0E3B1D',
+              'dark-on-success-container': '#BBF7D0',
+              'dark-warning': '#F5B04C',
+              'dark-on-warning': '#3B1E00',
+              'dark-warning-container': '#452A06',
+              'dark-on-warning-container': '#FDE68A',
+              'dark-error': '#F87171',
+              'dark-on-error': '#450A0A',
+              'dark-error-container': '#5C1414',
+              'dark-on-error-container': '#FECACA',
+            },
+            borderRadius: {
+              sm: '6px',
+              DEFAULT: '8px',
+              md: '12px',
+              lg: '16px',
+              full: '9999px',
+            },
+            spacing: {
+              xs: '4px',
+              sm: '8px',
+              md: '12px',
+              lg: '16px',
+              xl: '24px',
+              '2xl': '32px',
+              '3xl': '48px',
+              'sidebar-width': '248px',
+              'header-height': '64px',
+            },
+            fontFamily: {
+              display: ['"Inter"', 'sans-serif'],
+              headline: ['"Inter"', 'sans-serif'],
+              title: ['"Inter"', 'sans-serif'],
+              body: ['"Inter"', 'sans-serif'],
+              label: ['"Inter"', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            fontSize: {
+              'display-lg': [
+                '36px',
+                { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' },
+              ],
+              'display-lg-mobile': [
+                '28px',
+                { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' },
+              ],
+              'headline-lg': [
+                '24px',
+                { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' },
+              ],
+              'headline-md': [
+                '20px',
+                { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' },
+              ],
+              'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+              'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+              'body-sm': [
+                '12px',
+                { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' },
+              ],
+              'label-lg': [
+                '14px',
+                { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' },
+              ],
+              'label-md': [
+                '12px',
+                { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' },
+              ],
+              'label-sm': [
+                '12px',
+                { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' },
+              ],
+              'hindi-headline': [
+                '22px',
+                { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' },
+              ],
+              'hindi-body': [
+                '14px',
+                { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' },
+              ],
+              'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+            },
+            transitionDuration: {
+              'state-change': '120ms',
+              'surface-enter': '200ms',
+              'surface-exit': '150ms',
+            },
+            transitionDelay: {
+              'state-change': '0ms',
+              'surface-enter': '0ms',
+              'surface-exit': '0ms',
+            },
+            transitionTimingFunction: {
+              'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+              'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+              'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+            },
+          },
+        },
+      };
+      if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block"
+      rel="stylesheet"
+    />
+    <style>
+      .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+      }
+      body {
+        font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background transition-colors duration-surface-enter antialiased"
+  >
+    <!-- Top Utility Header with Live Language & Theme Switchers -->
+    <header
+      class="sticky top-0 z-30 bg-light-surface/95 dark:bg-dark-surface/95 backdrop-blur border-b border-light-outline-variant dark:border-dark-outline-variant px-xl py-md"
+    >
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-lg">
+        <div class="flex items-center gap-lg">
+          <div class="flex items-center gap-md">
+            <span
+              class="inline-flex items-center px-md py-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm"
+            >
+              v1.0 Master System
+            </span>
+            <div>
+              <h1
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="headerTitle"
+              >
+                DukaanIQ — Master Design System
+              </h1>
+              <p
+                class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                data-i18n="headerSubtitle"
+              >
+                आपकी दुकान, अब और स्मार्ट। • Built for Bharat. Powered by Intelligence.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-md">
+          <!-- Language Switcher: EN | हिंदी -->
+          <div
+            class="inline-flex items-center p-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+            role="group"
+            aria-label="Language switcher"
+          >
+            <button
+              type="button"
+              id="lang-en"
+              onclick="setLang(&#39;en&#39;)"
+              class="px-md py-1 rounded-sm font-label text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-all duration-state-change"
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              id="lang-hi"
+              onclick="setLang(&#39;hi&#39;)"
+              class="px-md py-1 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-all duration-state-change"
+            >
+              हिंदी
+            </button>
+          </div>
+
+          <!-- Theme Switcher: Light | Dark | System -->
+          <div
+            class="inline-flex items-center p-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+            role="group"
+            aria-label="Theme switcher"
+          >
+            <button
+              type="button"
+              id="theme-light"
+              onclick="setTheme(&#39;light&#39;)"
+              class="inline-flex items-center gap-xs px-md py-1 rounded-sm font-label text-label-md bg-light-surface dark:bg-transparent text-light-on-surface dark:text-dark-on-surface-variant shadow-sm transition-all duration-state-change"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                >light_mode</span
+              >
+              <span data-i18n="themeLight">Light</span>
+            </button>
+            <button
+              type="button"
+              id="theme-dark"
+              onclick="setTheme(&#39;dark&#39;)"
+              class="inline-flex items-center gap-xs px-md py-1 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-all duration-state-change"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                >dark_mode</span
+              >
+              <span data-i18n="themeDark">Dark</span>
+            </button>
+            <button
+              type="button"
+              id="theme-system"
+              onclick="setTheme(&#39;system&#39;)"
+              class="inline-flex items-center gap-xs px-md py-1 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-all duration-state-change"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                >desktop_windows</span
+              >
+              <span data-i18n="themeSystem">System</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-xl py-2xl flex flex-col gap-3xl">
+      <!-- 1. Brand Identity & Official Logo + Color Palette -->
+      <section class="flex flex-col gap-lg">
+        <div
+          class="flex flex-wrap items-end justify-between gap-md pb-md border-b border-light-outline-variant dark:border-dark-outline-variant"
+        >
+          <div>
+            <span
+              class="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider"
+              >01 / Brand Identity</span
+            >
+            <h2
+              class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-xs"
+              data-i18n="sec1Title"
+            >
+              Official Logo &amp; Approved Colour Tokens
+            </h2>
+          </div>
+          <span
+            class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            data-i18n="sec1Note"
+            >Logo preserved verbatim — zero distortion or recoloring</span
+          >
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <!-- Official Logo Reference -->
+          <div
+            class="lg:col-span-5 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col justify-between gap-lg"
+          >
+            <div>
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface mb-xs"
+                data-i18n="logoCardTitle"
+              >
+                Finalized Brand Reference
+              </h3>
+              <p
+                class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                data-i18n="logoCardDesc"
+              >
+                Used in sidebars, login screens, and invoices with generous clear space. Light &amp;
+                Dark variations follow the approved sheet.
+              </p>
+            </div>
+            <div
+              class="p-md rounded bg-warm-ivory border border-light-outline-variant overflow-hidden"
+            >
+              <img
+                src="images/image_1.png"
+                alt="DukaanIQ Official Logo Reference Sheet"
+                class="w-full h-auto object-contain rounded-sm"
+              />
+            </div>
+          </div>
+
+          <!-- Official Palette & Semantic Tokens -->
+          <div class="lg:col-span-7 flex flex-col gap-lg">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-md">
+              <div
+                class="p-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+              >
+                <div class="h-14 rounded-sm bg-forest-green mb-sm"></div>
+                <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Forest Green
+                </p>
+                <p
+                  class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  #145A43
+                </p>
+                <p
+                  class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs"
+                >
+                  Primary actions
+                </p>
+              </div>
+              <div
+                class="p-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+              >
+                <div class="h-14 rounded-sm bg-saffron mb-sm"></div>
+                <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Saffron
+                </p>
+                <p
+                  class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  #E6A23C
+                </p>
+                <p
+                  class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs"
+                >
+                  Smart Andaza
+                </p>
+              </div>
+              <div
+                class="p-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+              >
+                <div
+                  class="h-14 rounded-sm bg-warm-ivory border border-light-outline-variant mb-sm"
+                ></div>
+                <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Warm Ivory
+                </p>
+                <p
+                  class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  #F8F6EF
+                </p>
+                <p
+                  class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs"
+                >
+                  Light canvas
+                </p>
+              </div>
+              <div
+                class="p-md bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+              >
+                <div class="h-14 rounded-sm bg-charcoal mb-sm"></div>
+                <p class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                  Charcoal
+                </p>
+                <p
+                  class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  #202923
+                </p>
+                <p
+                  class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs"
+                >
+                  Text &amp; dark base
+                </p>
+              </div>
+            </div>
+
+            <!-- Semantic Status Tokens -->
+            <div
+              class="p-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+            >
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface mb-md"
+                data-i18n="semanticTitle"
+              >
+                Semantic Status Roles (WCAG AA Verified)
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                <div
+                  class="p-md rounded bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container flex items-center justify-between"
+                >
+                  <span class="font-label text-label-md" data-i18n="semSuccess"
+                    >Success / Paid</span
+                  >
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                    >check_circle</span
+                  >
+                </div>
+                <div
+                  class="p-md rounded bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container flex items-center justify-between"
+                >
+                  <span class="font-label text-label-md" data-i18n="semWarning"
+                    >Warning / Low Stock</span
+                  >
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                    >warning</span
+                  >
+                </div>
+                <div
+                  class="p-md rounded bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container flex items-center justify-between"
+                >
+                  <span class="font-label text-label-md" data-i18n="semError">Error / Overdue</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                    >error</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Typography & Indian-First Localization -->
+      <section class="flex flex-col gap-lg">
+        <div class="pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span
+            class="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider"
+            >02 / Typography &amp; Localization</span
+          >
+          <h2
+            class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-xs"
+            data-i18n="sec2Title"
+          >
+            Bilingual Type Scale &amp; Spacing Rhythm
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <div
+            class="lg:col-span-7 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-lg"
+          >
+            <div
+              class="pb-md border-b border-light-outline-variant dark:border-dark-outline-variant"
+            >
+              <span
+                class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >display-lg • Inter 700 • 36/44px</span
+              >
+              <p
+                class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface tabular-nums mt-xs"
+              >
+                ₹12,50,480
+              </p>
+            </div>
+            <div
+              class="pb-md border-b border-light-outline-variant dark:border-dark-outline-variant"
+            >
+              <span
+                class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >hindi-headline • Noto Sans Devanagari 600 • 22/32px</span
+              >
+              <p
+                class="text-hindi-headline text-light-primary dark:text-dark-primary mt-xs"
+                style="font-family: &#39;Noto Sans Devanagari&#39;, sans-serif;"
+              >
+                आपकी दुकान, अब और स्मार्ट। — शर्मा जनरल स्टोर
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-md">
+              <div>
+                <span
+                  class="font-mono text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >body-md • 14/22px</span
+                >
+                <p
+                  class="text-body-md text-light-on-surface dark:text-dark-on-surface mt-xs"
+                  data-i18n="typeBodySample"
+                >
+                  24/12/2026 (IST) • +91 98765 43210 • 5 kg, 500 ml, 1 dozen
+                </p>
+              </div>
+              <span
+                class="font-mono text-mono-md px-md py-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface"
+              >
+                GSTIN: 07AABCS1429B1ZB
+              </span>
+            </div>
+          </div>
+
+          <!-- Spacing Scale -->
+          <div
+            class="lg:col-span-5 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-md"
+          >
+            <h3
+              class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+              data-i18n="spacingTitle"
+            >
+              4px Base / 8px Rhythm
+            </h3>
+            <div class="flex flex-col gap-sm text-body-sm">
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >xs (4px)</span
+                >
+                <div class="h-3 w-1 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >sm (8px)</span
+                >
+                <div class="h-3 w-2 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >md (12px)</span
+                >
+                <div class="h-3 w-3 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >lg (16px)</span
+                >
+                <div class="h-3 w-4 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >xl (24px)</span
+                >
+                <div class="h-3 w-6 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >2xl (32px)</span
+                >
+                <div class="h-3 w-8 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span
+                  class="font-mono text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >3xl (48px)</span
+                >
+                <div class="h-3 w-12 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Navigation System Across 3 Panels -->
+      <section class="flex flex-col gap-lg">
+        <div
+          class="flex flex-wrap items-end justify-between gap-md pb-md border-b border-light-outline-variant dark:border-dark-outline-variant"
+        >
+          <div>
+            <span
+              class="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider"
+              >03 / Navigation Architecture</span
+            >
+            <h2
+              class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-xs"
+              data-i18n="sec3Title"
+            >
+              Role-Specific Panels (Owner, Staff, Super Admin)
+            </h2>
+          </div>
+          <div
+            class="inline-flex p-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant"
+          >
+            <button
+              type="button"
+              onclick="setPanel(&#39;owner&#39;)"
+              id="tab-owner"
+              class="px-md py-1.5 rounded-sm font-label text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+            >
+              Shop Owner
+            </button>
+            <button
+              type="button"
+              onclick="setPanel(&#39;staff&#39;)"
+              id="tab-staff"
+              class="px-md py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              Staff
+            </button>
+            <button
+              type="button"
+              onclick="setPanel(&#39;admin&#39;)"
+              id="tab-admin"
+              class="px-md py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+            >
+              Super Admin
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+        >
+          <div
+            id="panel-nav-preview"
+            class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-md"
+          >
+            <!-- Populated dynamically by JS for Owner / Staff / Super Admin & EN / HI -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Interactive Controls & All 9 Visual States -->
+      <section class="flex flex-col gap-lg">
+        <div class="pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span
+            class="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider"
+            >04 / Interaction &amp; Visual States</span
+          >
+          <h2
+            class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-xs"
+            data-i18n="sec4Title"
+          >
+            Interactive Controls &amp; 9 System States
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <!-- Interactive Button States (Hover, Active, Focus, Disabled, Loading) + Dropdown -->
+          <div
+            class="lg:col-span-6 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-lg"
+          >
+            <div class="flex items-center justify-between gap-md">
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="btnTitle"
+              >
+                Button States &amp; Dropdown
+              </h3>
+              <!-- Interactive Dropdown -->
+              <div class="relative">
+                <button
+                  type="button"
+                  onclick="toggleDropdown()"
+                  class="inline-flex items-center gap-xs px-md py-1.5 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                >
+                  <span data-i18n="ddTrigger">Quick Actions</span>
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                    >expand_more</span
+                  >
+                </button>
+                <div
+                  id="demo-dropdown"
+                  class="hidden absolute right-0 mt-xs w-48 py-xs rounded bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant shadow-lg z-20"
+                >
+                  <button
+                    type="button"
+                    onclick="
+                      showToast();
+                      toggleDropdown();
+                    "
+                    class="w-full text-left px-md py-sm text-body-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-sm"
+                  >
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                      >receipt_long</span
+                    >
+                    <span data-i18n="ddItem1">New Fatafat Bill</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="toggleDropdown()"
+                    class="w-full text-left px-md py-sm text-body-sm text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container flex items-center gap-sm"
+                  >
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                      >add_box</span
+                    >
+                    <span data-i18n="ddItem2">Add Stock Entry</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-md">
+              <div class="flex flex-col gap-xs">
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Hover</span
+                >
+                <button
+                  type="button"
+                  class="px-md py-2 rounded bg-light-primary/90 dark:bg-dark-primary/90 text-light-on-primary dark:text-dark-on-primary font-label text-label-md"
+                >
+                  Save Bill
+                </button>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Active / Pressed</span
+                >
+                <button
+                  type="button"
+                  class="px-md py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md scale-[0.97] ring-2 ring-light-primary/30"
+                >
+                  Saving...
+                </button>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Focus Ring</span
+                >
+                <button
+                  type="button"
+                  class="px-md py-2 rounded bg-light-surface dark:bg-dark-surface-container border border-light-primary dark:border-dark-primary text-light-on-surface dark:text-dark-on-surface font-label text-label-md outline outline-2 outline-offset-2 outline-light-primary dark:outline-dark-primary"
+                >
+                  Hold Bill
+                </button>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Disabled</span
+                >
+                <button
+                  type="button"
+                  disabled
+                  class="px-md py-2 rounded bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant opacity-55 cursor-not-allowed font-label text-label-md"
+                >
+                  Out of Stock
+                </button>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Loading</span
+                >
+                <button
+                  type="button"
+                  class="inline-flex items-center justify-center gap-xs px-md py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md opacity-90"
+                >
+                  <span
+                    class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"
+                  ></span>
+                  <span>Syncing</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Destructive</span
+                >
+                <button
+                  type="button"
+                  onclick="toggleConfirm(true)"
+                  class="px-md py-2 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error font-label text-label-md"
+                  data-i18n="btnDestructive"
+                >
+                  Cancel Bill
+                </button>
+              </div>
+            </div>
+
+            <!-- Success Toast -->
+            <div
+              id="demo-toast"
+              class="flex items-center justify-between gap-md p-md rounded bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container text-body-sm"
+            >
+              <span class="flex items-center gap-sm">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+                  >check_circle</span
+                >
+                <span data-i18n="toastMsg"
+                  >Success: Bill #INV-0842 saved! WhatsApp receipt ready.</span
+                >
+              </span>
+              <button
+                type="button"
+                onclick="this.parentElement.classList.add(&#39;hidden&#39;)"
+                class="font-label text-label-sm underline"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+
+          <!-- Form Error, Empty State & Confirmation State -->
+          <div
+            class="lg:col-span-6 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-lg"
+          >
+            <h3
+              class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+              data-i18n="statesTitle"
+            >
+              Error, Empty &amp; Confirmation States
+            </h3>
+
+            <!-- Validation Error -->
+            <label class="flex flex-col gap-xs">
+              <span
+                class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="lblPhoneError"
+                >Customer Mobile (+91) — Error State</span
+              >
+              <input
+                type="tel"
+                value="98765"
+                aria-invalid="true"
+                class="w-full px-md py-2 rounded border border-light-error dark:border-dark-error bg-light-surface dark:bg-dark-surface-container-low text-body-md text-light-on-surface dark:text-dark-on-surface outline-none"
+              />
+              <span
+                class="text-body-sm text-light-error dark:text-dark-error flex items-center gap-xs"
+                data-i18n="errPhoneMsg"
+              >
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+                Enter a valid 10-digit +91 mobile number
+              </span>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <!-- Empty Data State -->
+              <div
+                class="p-md rounded border border-dashed border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-low dark:bg-dark-surface-container-low flex flex-col items-center text-center gap-xs"
+              >
+                <span
+                  class="material-symbols-outlined text-[24px] text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  aria-hidden="true"
+                  >inventory_2</span
+                >
+                <p
+                  class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+                  data-i18n="emptyTitle"
+                >
+                  No Expired Items
+                </p>
+                <p
+                  class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  data-i18n="emptyDesc"
+                >
+                  All batches are fresh as of 24/12/2026.
+                </p>
+              </div>
+
+              <!-- Confirmation Dialog Preview -->
+              <div
+                id="demo-confirm"
+                class="p-md rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex flex-col justify-between gap-sm"
+              >
+                <div>
+                  <p
+                    class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface"
+                    data-i18n="confirmTitle"
+                  >
+                    Cancel Bill #INV-0842?
+                  </p>
+                  <p
+                    class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    data-i18n="confirmDesc"
+                  >
+                    Stock will be restored to Mera Stock.
+                  </p>
+                </div>
+                <div class="flex items-center justify-end gap-xs">
+                  <button
+                    type="button"
+                    onclick="toggleConfirm(false)"
+                    class="px-sm py-1 rounded text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface dark:hover:bg-dark-surface"
+                  >
+                    Keep
+                  </button>
+                  <button
+                    type="button"
+                    onclick="toggleConfirm(false)"
+                    class="px-sm py-1 rounded bg-light-error dark:bg-dark-error text-light-on-error dark:text-dark-on-error text-label-sm"
+                  >
+                    Confirm
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Refined Dashboard Hierarchy (Dukaan Darshan) -->
+      <section class="flex flex-col gap-lg">
+        <div
+          class="flex flex-wrap items-center justify-between gap-md pb-md border-b border-light-outline-variant dark:border-dark-outline-variant"
+        >
+          <div>
+            <span
+              class="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider"
+              >05 / Refined Dashboard Hierarchy</span
+            >
+            <h2
+              class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-xs"
+              data-i18n="sec5Title"
+            >
+              Dukaan Darshan — Prioritized Daily Overview
+            </h2>
+          </div>
+          <button
+            type="button"
+            onclick="showToast()"
+            class="inline-flex items-center gap-sm px-lg py-2.5 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg hover:opacity-95 transition-all duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+              >point_of_sale</span
+            >
+            <span data-i18n="btnQuickBill">Fatafat Bill (Quick POS)</span>
+          </button>
+        </div>
+
+        <!-- Focused 3-Metric KPI Row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+          <div
+            class="p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+          >
+            <span
+              class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              data-i18n="kpiSalesLabel"
+              >Today&#39;s Sales / आज की बिक्री</span
+            >
+            <div class="flex items-baseline justify-between mt-xs">
+              <p
+                class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface tabular-nums"
+              >
+                ₹42,850
+              </p>
+              <span
+                class="px-sm py-0.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container text-label-sm"
+                >+14.2%</span
+              >
+            </div>
+            <p
+              class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs"
+            >
+              68 bills • 24/12/2026
+            </p>
+          </div>
+
+          <div
+            class="p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+          >
+            <span
+              class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              data-i18n="kpiProfitLabel"
+              >Estimated Profit / अनुमानित मुनाफा</span
+            >
+            <div class="flex items-baseline justify-between mt-xs">
+              <p
+                class="font-display text-display-lg text-light-primary dark:text-dark-primary tabular-nums"
+              >
+                ₹7,920
+              </p>
+              <span
+                class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >18.5% margin</span
+              >
+            </div>
+            <p
+              class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs"
+            >
+              After ₹1,150 daily expenses
+            </p>
+          </div>
+
+          <div
+            class="p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md"
+          >
+            <span
+              class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              data-i18n="kpiAlertsLabel"
+              >Attention Today / आज ध्यान दें</span
+            >
+            <div class="flex items-center gap-md mt-sm">
+              <span
+                class="inline-flex items-center gap-xs px-md py-1 rounded-full bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container text-label-md"
+                >4 Low Stock</span
+              >
+              <span
+                class="inline-flex items-center gap-xs px-md py-1 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container text-label-md"
+                >2 Expiry Soon</span
+              >
+            </div>
+            <p
+              class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-sm"
+            >
+              Amul Milk &amp; Good Day need action
+            </p>
+          </div>
+        </div>
+
+        <!-- Sales Trend + Smart Andaza -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <div
+            class="lg:col-span-7 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col justify-between gap-lg"
+          >
+            <div class="flex items-center justify-between">
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="chartTitle"
+              >
+                7-Day Sales Trend &amp; Forecast
+              </h3>
+              <span
+                class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >IST • ₹</span
+              >
+            </div>
+            <div
+              class="flex items-end justify-between gap-sm h-32 pt-md border-t border-light-outline-variant dark:border-dark-outline-variant"
+            >
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div
+                  class="w-full bg-light-primary-container dark:bg-dark-primary-container rounded-sm h-14"
+                ></div>
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Mon</span
+                >
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div
+                  class="w-full bg-light-primary-container dark:bg-dark-primary-container rounded-sm h-16"
+                ></div>
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Tue</span
+                >
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div
+                  class="w-full bg-light-primary-container dark:bg-dark-primary-container rounded-sm h-12"
+                ></div>
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Wed</span
+                >
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div
+                  class="w-full bg-light-primary-container dark:bg-dark-primary-container rounded-sm h-20"
+                ></div>
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Thu</span
+                >
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div
+                  class="w-full bg-light-primary-container dark:bg-dark-primary-container rounded-sm h-20"
+                ></div>
+                <span
+                  class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >Fri</span
+                >
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div class="w-full bg-light-primary dark:bg-dark-primary rounded-sm h-24"></div>
+                <span
+                  class="text-label-sm font-medium text-light-on-surface dark:text-dark-on-surface"
+                  >Today</span
+                >
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-xs">
+                <div
+                  class="w-full border-2 border-dashed border-saffron bg-light-secondary-container/50 dark:bg-dark-secondary-container/40 rounded-sm h-24"
+                ></div>
+                <span class="text-label-sm text-saffron">Est.</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="lg:col-span-5 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col justify-between gap-md"
+          >
+            <div class="flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span
+                  class="inline-flex items-center gap-xs px-md py-1 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-sm"
+                >
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true"
+                    >auto_awesome</span
+                  >
+                  <span data-i18n="smartTag">Smart Andaza</span>
+                </span>
+                <span
+                  class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >24/12/2026</span
+                >
+              </div>
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="smartTitle"
+              >
+                Recommended Reorder
+              </h3>
+              <p
+                class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                data-i18n="smartBody"
+              >
+                Maggi 70g demand may increase next week. Consider restocking approximately 40
+                packets.
+              </p>
+            </div>
+            <div
+              class="flex items-center justify-end pt-md border-t border-light-outline-variant dark:border-dark-outline-variant"
+            >
+              <button
+                type="button"
+                class="px-lg py-2 rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-md hover:opacity-95"
+              >
+                <span data-i18n="smartCta">Dobara Mangao (40 pkt)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Low-Stock / Expiry Filterable Table + Recent Transactions -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl">
+          <div
+            class="lg:col-span-7 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden"
+          >
+            <div
+              class="p-lg border-b border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-sm"
+            >
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="alertsTableTitle"
+              >
+                Stock &amp; Expiry Alerts
+              </h3>
+              <div class="inline-flex gap-xs">
+                <button
+                  type="button"
+                  onclick="filterStock(&#39;all&#39;)"
+                  id="flt-all"
+                  class="px-sm py-1 rounded-full text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onclick="filterStock(&#39;low&#39;)"
+                  id="flt-low"
+                  class="px-sm py-1 rounded-full text-label-sm bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  Low Stock
+                </button>
+                <button
+                  type="button"
+                  onclick="filterStock(&#39;expiry&#39;)"
+                  id="flt-expiry"
+                  class="px-sm py-1 rounded-full text-label-sm bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  Expiry Soon
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr
+                    class="bg-light-surface-container-low dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant"
+                  >
+                    <th
+                      class="px-lg py-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      data-i18n="thProduct"
+                    >
+                      Product
+                    </th>
+                    <th
+                      class="px-lg py-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      data-i18n="thStock"
+                    >
+                      Stock
+                    </th>
+                    <th
+                      class="px-lg py-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    >
+                      Expiry
+                    </th>
+                    <th
+                      class="px-lg py-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      data-i18n="thStatus"
+                    >
+                      Status
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="stock-table-body"
+                  class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
+                >
+                  <!-- Populated by filterStock() -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div
+            class="lg:col-span-5 p-xl bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-md"
+          >
+            <div class="flex items-center justify-between">
+              <h3
+                class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface"
+                data-i18n="recentTxTitle"
+              >
+                Recent Transactions
+              </h3>
+              <span class="text-label-sm text-light-primary dark:text-dark-primary"
+                >24/12/2026</span
+              >
+            </div>
+            <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+              <div class="py-sm flex items-center justify-between">
+                <div>
+                  <p class="font-mono text-body-sm font-medium">#INV-0842</p>
+                  <p
+                    class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >
+                    Ramesh Kumar • UPI
+                  </p>
+                </div>
+                <span class="font-medium tabular-nums">₹1,250</span>
+              </div>
+              <div class="py-sm flex items-center justify-between">
+                <div>
+                  <p class="font-mono text-body-sm font-medium">#INV-0841</p>
+                  <p
+                    class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >
+                    Walk-in Grahak • Cash
+                  </p>
+                </div>
+                <span class="font-medium tabular-nums">₹480</span>
+              </div>
+              <div class="py-sm flex items-center justify-between">
+                <div>
+                  <p class="font-mono text-body-sm font-medium">#INV-0840</p>
+                  <p
+                    class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >
+                    Sunita Devi • Udhaar
+                  </p>
+                </div>
+                <span class="font-medium tabular-nums text-light-warning dark:text-dark-warning"
+                  >₹890</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Actual Visual Responsive Examples (Desktop, Tablet, Mobile) -->
+      <section class="flex flex-col gap-lg">
+        <div class="pb-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <span
+            class="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider"
+            >06 / Responsive Visual Examples</span
+          >
+          <h2
+            class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface mt-xs"
+            data-i18n="sec6Title"
+          >
+            Desktop, Tablet &amp; Mobile Layout Adaptation
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+          <!-- Desktop Mockup -->
+          <div
+            class="lg:col-span-5 p-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-md"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-primary dark:text-dark-primary"
+                >Desktop (&gt;= 1280px)</span
+              >
+              <span
+                class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >248px Sidebar + 12-Col Grid</span
+              >
+            </div>
+            <div
+              class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-background dark:bg-dark-background p-sm flex gap-sm h-52"
+            >
+              <div
+                class="w-16 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs flex flex-col gap-xs"
+              >
+                <div class="h-3 bg-light-primary dark:bg-dark-primary rounded-sm"></div>
+                <div
+                  class="h-2 bg-light-primary-container dark:bg-dark-primary-container rounded-sm"
+                ></div>
+                <div
+                  class="h-2 bg-light-surface-container dark:bg-dark-surface-container rounded-sm"
+                ></div>
+                <div
+                  class="h-2 bg-light-surface-container dark:bg-dark-surface-container rounded-sm"
+                ></div>
+              </div>
+              <div class="flex-1 flex flex-col gap-sm">
+                <div
+                  class="h-5 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm flex items-center justify-between px-xs"
+                >
+                  <span class="text-[10px] font-medium">Dukaan Darshan</span>
+                  <span
+                    class="px-1.5 py-0.5 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[9px]"
+                    >Fatafat Bill</span
+                  >
+                </div>
+                <div class="grid grid-cols-3 gap-xs">
+                  <div
+                    class="h-10 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                  >
+                    <span class="text-[9px] font-bold block">₹42,850</span>
+                  </div>
+                  <div
+                    class="h-10 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                  >
+                    <span class="text-[9px] font-bold block">₹7,920</span>
+                  </div>
+                  <div
+                    class="h-10 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                  >
+                    <span class="text-[9px] text-saffron font-bold block">4 Alerts</span>
+                  </div>
+                </div>
+                <div
+                  class="flex-1 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                >
+                  <span
+                    class="text-[9px] text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    >Full Multi-Column Stock Table</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tablet Mockup -->
+          <div
+            class="lg:col-span-4 p-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-md"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-primary dark:text-dark-primary"
+                >Tablet (768–1279px)</span
+              >
+              <span
+                class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >72px Icon Rail + 8-Col</span
+              >
+            </div>
+            <div
+              class="rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-background dark:bg-dark-background p-sm flex gap-sm h-52"
+            >
+              <div
+                class="w-7 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-1 flex flex-col items-center gap-1.5"
+              >
+                <div class="w-3.5 h-3.5 rounded-sm bg-light-primary dark:bg-dark-primary"></div>
+                <div
+                  class="w-3.5 h-3.5 rounded-sm bg-light-primary-container dark:bg-dark-primary-container"
+                ></div>
+                <div
+                  class="w-3.5 h-3.5 rounded-sm bg-light-surface-container dark:bg-dark-surface-container"
+                ></div>
+              </div>
+              <div class="flex-1 flex flex-col gap-sm">
+                <div class="grid grid-cols-2 gap-xs">
+                  <div
+                    class="h-12 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                  >
+                    <span class="text-[9px] font-bold">₹42,850</span>
+                  </div>
+                  <div
+                    class="h-12 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                  >
+                    <span class="text-[9px] font-bold">₹7,920</span>
+                  </div>
+                </div>
+                <div
+                  class="flex-1 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-xs"
+                >
+                  <span
+                    class="text-[9px] text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    >Sticky-Column Scrollable Table</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Mockup -->
+          <div
+            class="lg:col-span-3 p-lg bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md flex flex-col gap-md"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-primary dark:text-dark-primary"
+                >Mobile (&lt; 768px)</span
+              >
+              <span
+                class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >4-Col + Bottom Bar</span
+              >
+            </div>
+            <div
+              class="mx-auto w-36 rounded-md border-2 border-light-outline-variant dark:border-dark-outline-variant bg-light-background dark:bg-dark-background p-xs flex flex-col justify-between h-52"
+            >
+              <div class="flex flex-col gap-xs">
+                <div
+                  class="h-4 bg-light-surface dark:bg-dark-surface rounded-sm px-1 flex items-center justify-between"
+                >
+                  <span class="text-[8px] font-bold">DukaanIQ</span
+                  ><span class="text-[8px]">EN|हि</span>
+                </div>
+                <div
+                  class="h-10 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-1"
+                >
+                  <span class="text-[9px] font-bold">₹42,850</span>
+                </div>
+                <div
+                  class="h-14 bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-sm p-1"
+                >
+                  <span
+                    class="text-[8px] text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                    >Stacked Card Rows</span
+                  >
+                </div>
+              </div>
+              <div
+                class="h-6 bg-light-surface dark:bg-dark-surface border-t border-light-outline-variant dark:border-dark-outline-variant rounded-sm flex items-center justify-around px-1"
+              >
+                <span
+                  class="w-3 h-3 rounded-sm bg-light-primary-container dark:bg-dark-primary-container"
+                ></span>
+                <span
+                  class="px-1.5 py-0.5 rounded-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary text-[8px]"
+                  >Bill</span
+                >
+                <span
+                  class="w-3 h-3 rounded-sm bg-light-surface-container dark:bg-dark-surface-container"
+                ></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const i18n = {
+        en: {
+          headerTitle: 'DukaanIQ — Master Design System',
+          headerSubtitle: 'आपकी दुकान, अब और स्मार्ट। • Built for Bharat. Powered by Intelligence.',
+          themeLight: 'Light',
+          themeDark: 'Dark',
+          themeSystem: 'System',
+          sec1Title: 'Official Logo & Approved Colour Tokens',
+          sec1Note: 'Logo preserved verbatim — zero distortion or recoloring',
+          logoCardTitle: 'Finalized Brand Reference',
+          logoCardDesc:
+            'Used in sidebars, login screens, and invoices with generous clear space. Light & Dark variations follow the approved sheet.',
+          semanticTitle: 'Semantic Status Roles (WCAG AA Verified)',
+          semSuccess: 'Success / Paid',
+          semWarning: 'Warning / Low Stock',
+          semError: 'Error / Overdue',
+          sec2Title: 'Bilingual Type Scale & Spacing Rhythm',
+          typeBodySample: '24/12/2026 (IST) • +91 98765 43210 • 5 kg, 500 ml, 1 dozen',
+          spacingTitle: '4px Base / 8px Rhythm',
+          sec3Title: 'Role-Specific Panels (Owner, Staff, Super Admin)',
+          sec4Title: 'Interactive Controls & 9 System States',
+          btnTitle: 'Button States & Dropdown',
+          ddTrigger: 'Quick Actions',
+          ddItem1: 'New Fatafat Bill',
+          ddItem2: 'Add Stock Entry',
+          btnDestructive: 'Cancel Bill',
+          toastMsg: 'Success: Bill #INV-0842 saved! WhatsApp receipt ready.',
+          statesTitle: 'Error, Empty & Confirmation States',
+          lblPhoneError: 'Customer Mobile (+91) — Error State',
+          errPhoneMsg: 'Enter a valid 10-digit +91 mobile number',
+          emptyTitle: 'No Expired Items',
+          emptyDesc: 'All batches are fresh as of 24/12/2026.',
+          confirmTitle: 'Cancel Bill #INV-0842?',
+          confirmDesc: 'Stock will be restored to Mera Stock.',
+          sec5Title: 'Dukaan Darshan — Prioritized Daily Overview',
+          btnQuickBill: 'Fatafat Bill (Quick POS)',
+          kpiSalesLabel: "Today's Sales / आज की बिक्री",
+          kpiProfitLabel: 'Estimated Profit / अनुमानित मुनाफा',
+          kpiAlertsLabel: 'Attention Today / आज ध्यान दें',
+          chartTitle: '7-Day Sales Trend & Forecast',
+          smartTag: 'Smart Andaza',
+          smartTitle: 'Recommended Reorder',
+          smartBody:
+            'Maggi 70g demand may increase next week. Consider restocking approximately 40 packets.',
+          smartCta: 'Dobara Mangao (40 pkt)',
+          alertsTableTitle: 'Stock & Expiry Alerts',
+          thProduct: 'Product',
+          thStock: 'Stock',
+          thStatus: 'Status',
+          recentTxTitle: 'Recent Transactions',
+          sec6Title: 'Desktop, Tablet & Mobile Layout Adaptation',
+        },
+        hi: {
+          headerTitle: 'DukaanIQ — मास्टर डिज़ाइन सिस्टम',
+          headerSubtitle: 'आपकी दुकान, अब और स्मार्ट। • भारत के लिए निर्मित।',
+          themeLight: 'लाइट',
+          themeDark: 'डार्क',
+          themeSystem: 'सिस्टम',
+          sec1Title: 'आधिकारिक लोगो और स्वीकृत रंग टोकन',
+          sec1Note: 'आधिकारिक लोगो बिना किसी बदलाव के सुरक्षित',
+          logoCardTitle: 'अंतिम ब्रांड संदर्भ',
+          logoCardDesc: 'साइडबार, लॉगिन स्क्रीन और बिल पर पर्याप्त स्पष्ट स्थान के साथ उपयोग किया जाता है।',
+          semanticTitle: 'स्टेटस और अलर्ट रंग (WCAG AA)',
+          semSuccess: 'सफल / भुगतान पूर्ण',
+          semWarning: 'चेतावनी / कम स्टॉक',
+          semError: 'त्रुटि / उधार बकाया',
+          sec2Title: 'द्विभाषी टाइपोग्राफी और स्पेसिंग',
+          typeBodySample: '24/12/2026 (IST) • +91 98765 43210 • 5 kg, 500 ml, 1 दर्जन',
+          spacingTitle: '4px बेस / 8px रिदम',
+          sec3Title: 'तीन अलग पैनल (दुकान मालिक, स्टाफ, सुपर एडमिन)',
+          sec4Title: 'इंटरैक्टिव कंट्रोल और 9 सिस्टम स्टेट्स',
+          btnTitle: 'बटन स्टेट्स और ड्रॉपडाउन',
+          ddTrigger: 'त्वरित कार्य',
+          ddItem1: 'नया फटाफट बिल',
+          ddItem2: 'स्टॉक जोड़ें',
+          btnDestructive: 'बिल रद्द करें',
+          toastMsg: 'सफल: बिल #INV-0842 सेव हो गया! WhatsApp रसीद तैयार है।',
+          statesTitle: 'त्रुटि, खाली डेटा और कन्फर्मेशन स्टेट्स',
+          lblPhoneError: 'ग्राहक मोबाइल (+91) — त्रुटि स्टेट',
+          errPhoneMsg: 'कृपया सही 10-अंकीय +91 मोबाइल नंबर दर्ज करें',
+          emptyTitle: 'कोई एक्सपायर्ड सामान नहीं',
+          emptyDesc: '24/12/2026 तक सभी बैच ताज़ा हैं।',
+          confirmTitle: 'बिल #INV-0842 रद्द करें?',
+          confirmDesc: 'सामान वापस मेरा स्टॉक में जुड़ जाएगा।',
+          sec5Title: 'दुकान दर्शन — दैनिक मुख्य पृष्ठ',
+          btnQuickBill: 'फटाफट बिल (POS)',
+          kpiSalesLabel: 'आज की कुल बिक्री',
+          kpiProfitLabel: 'अनुमानित मुनाफा',
+          kpiAlertsLabel: 'आज ध्यान दें',
+          chartTitle: '7-दिन की बिक्री और स्मार्ट अंदाज़ा',
+          smartTag: 'स्मार्ट अंदाज़ा',
+          smartTitle: 'दोबारा मंगाने का सुझाव',
+          smartBody:
+            'Maggi 70g की बिक्री अगले सप्ताह बढ़ने की संभावना है। लगभग 40 पैकेट दोबारा मंगाने पर विचार करें।',
+          smartCta: 'दोबारा मंगाओ (40 पैकेट)',
+          alertsTableTitle: 'कम स्टॉक और एक्सपायरी अलर्ट',
+          thProduct: 'उत्पाद',
+          thStock: 'मेरा स्टॉक',
+          thStatus: 'स्थिति',
+          recentTxTitle: 'हाल के लेनदेन',
+          sec6Title: 'डेस्कटॉप, टैबलेट और मोबाइल लेआउट उदाहरण',
+        },
+      };
+
+      const panelNavs = {
+        owner: {
+          en: [
+            'Dukaan Darshan',
+            'Fatafat Bill (POS)',
+            'Mera Stock',
+            'Products',
+            'Kharidari',
+            'Suppliers',
+            'Customers (Udhaar)',
+            'Dukaan Insights',
+            'Smart Andaza',
+            'Meri Team',
+            'My Plan',
+            'Settings',
+          ],
+          hi: [
+            'मुख्य पृष्ठ',
+            'फटाफट बिल',
+            'मेरा स्टॉक',
+            'उत्पाद',
+            'खरीदारी',
+            'सप्लायर',
+            'ग्राहक (उधार)',
+            'दुकान की जानकारी',
+            'स्मार्ट अंदाज़ा',
+            'मेरी टीम',
+            'मेरी योजना',
+            'सेटिंग्स',
+          ],
+        },
+        staff: {
+          en: [
+            'Fatafat Bill (POS)',
+            'Product Lookup',
+            'Stock Check',
+            'Assigned Tasks',
+            'My Sales',
+            'Notifications',
+            'Profile',
+          ],
+          hi: ['फटाफट बिल', 'उत्पाद खोजें', 'स्टॉक जांच', 'मेरे कार्य', 'मेरी बिक्री', 'सूचनाएं', 'प्रोफ़ाइल'],
+        },
+        admin: {
+          en: [
+            'Platform Overview',
+            'Shops (Kirana)',
+            'User Management',
+            'Subscriptions',
+            'Payments (₹)',
+            'Revenue Analytics',
+            'Support Tickets',
+            'Audit Logs',
+            'System Health',
+          ],
+          hi: [
+            'प्लेटफ़ॉर्म ओवरव्यू',
+            'दुकान प्रबंधन',
+            'यूज़र प्रबंधन',
+            'सब्सक्रिप्शन',
+            'भुगतान (₹)',
+            'रेवेन्यू एनालिटिक्स',
+            'सपोर्ट',
+            'ऑडिट लॉग',
+            'सिस्टम हेल्थ',
+          ],
+        },
+      };
+
+      const stockRows = [
+        {
+          name: 'Amul Taaza Milk (500 ml)',
+          stock: '9 packets',
+          expiry: '25/12/2026',
+          type: 'low',
+          badge: 'Low Stock',
+          cls: 'bg-light-warning-container dark:bg-dark-warning-container text-light-on-warning-container dark:text-dark-on-warning-container',
+        },
+        {
+          name: 'Britannia Good Day (100 g)',
+          stock: '14 packets',
+          expiry: '28/12/2026',
+          type: 'expiry',
+          badge: 'Expiry Soon',
+          cls: 'bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container',
+        },
+        {
+          name: 'Aashirvaad Atta (5 kg)',
+          stock: '48 packets',
+          expiry: '15/04/2027',
+          type: 'ok',
+          badge: 'In Stock',
+          cls: 'bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container',
+        },
+      ];
+
+      let currentLang = 'en';
+      let currentPanel = 'owner';
+
+      function setLang(lang) {
+        currentLang = lang;
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (i18n[lang][key]) el.textContent = i18n[lang][key];
+        });
+        document.getElementById('lang-en').className =
+          lang === 'en'
+            ? 'px-md py-1 rounded-sm font-label text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-all duration-state-change'
+            : 'px-md py-1 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-all duration-state-change';
+        document.getElementById('lang-hi').className =
+          lang === 'hi'
+            ? 'px-md py-1 rounded-sm font-label text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-all duration-state-change'
+            : 'px-md py-1 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-all duration-state-change';
+        renderPanelNav();
+      }
+
+      function setTheme(mode) {
+        const html = document.documentElement;
+        if (mode === 'dark') html.classList.add('dark');
+        else if (mode === 'light') html.classList.remove('dark');
+        else {
+          if (window.matchMedia('(prefers-color-scheme: dark)').matches) html.classList.add('dark');
+          else html.classList.remove('dark');
+        }
+        ['light', 'dark', 'system'].forEach((m) => {
+          const btn = document.getElementById('theme-' + m);
+          btn.className =
+            m === mode
+              ? 'inline-flex items-center gap-xs px-md py-1 rounded-sm font-label text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-all duration-state-change'
+              : 'inline-flex items-center gap-xs px-md py-1 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant transition-all duration-state-change';
+        });
+      }
+
+      function setPanel(panel) {
+        currentPanel = panel;
+        ['owner', 'staff', 'admin'].forEach((p) => {
+          const btn = document.getElementById('tab-' + p);
+          btn.className =
+            p === panel
+              ? 'px-md py-1.5 rounded-sm font-label text-label-md bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+              : 'px-md py-1.5 rounded-sm font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        });
+        renderPanelNav();
+      }
+
+      function renderPanelNav() {
+        const container = document.getElementById('panel-nav-preview');
+        const items = panelNavs[currentPanel][currentLang];
+        container.innerHTML = items
+          .map(
+            (label, idx) => `
+        <div class="px-md py-sm rounded border ${idx === 0 ? 'bg-light-primary-container dark:bg-dark-primary-container border-light-primary dark:border-dark-primary text-light-on-primary-container dark:text-dark-on-primary-container font-medium' : 'bg-light-surface-container-low dark:bg-dark-surface-container-low border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface'} font-label text-label-md flex items-center justify-between">
+          <span>${label}</span>
+          ${idx === 1 && currentPanel !== 'admin' ? '<span class="w-2 h-2 rounded-full bg-saffron"></span>' : ''}
+        </div>
+      `,
+          )
+          .join('');
+      }
+
+      function filterStock(flt) {
+        ['all', 'low', 'expiry'].forEach((f) => {
+          const b = document.getElementById('flt-' + f);
+          b.className =
+            f === flt
+              ? 'px-sm py-1 rounded-full text-label-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+              : 'px-sm py-1 rounded-full text-label-sm bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant';
+        });
+        const rows = flt === 'all' ? stockRows : stockRows.filter((r) => r.type === flt);
+        document.getElementById('stock-table-body').innerHTML = rows
+          .map(
+            (r) => `
+        <tr>
+          <td class="px-lg py-sm font-medium text-body-sm">${r.name}</td>
+          <td class="px-lg py-sm text-body-sm tabular-nums">${r.stock}</td>
+          <td class="px-lg py-sm text-body-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">${r.expiry}</td>
+          <td class="px-lg py-sm"><span class="px-sm py-0.5 rounded-full text-label-sm ${r.cls}">${r.badge}</span></td>
+        </tr>
+      `,
+          )
+          .join('');
+      }
+
+      function toggleDropdown() {
+        document.getElementById('demo-dropdown').classList.toggle('hidden');
+      }
+
+      function toggleConfirm(show) {
+        const el = document.getElementById('demo-confirm');
+        if (show) el.classList.add('ring-2', 'ring-light-error');
+        else el.classList.remove('ring-2', 'ring-light-error');
+      }
+
+      function showToast() {
+        const t = document.getElementById('demo-toast');
+        t.classList.remove('hidden');
+        t.classList.add('flex');
+      }
+
+      renderPanelNav();
+      filterStock('all');
+    </script>
+  </body>
+</html>

@@ -1,5 +1,5 @@
+import { apiErrorResponseSchema } from '@dukaaniq/contracts';
 import { clientEnv } from '../config/env';
-import type { ApiErrorBody } from '../types/api';
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -32,10 +32,12 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     let requestId: string | undefined;
 
     try {
-      const body = (await response.json()) as Partial<ApiErrorBody>;
-      if (body.error?.message) errorMessage = body.error.message;
-      if (body.error?.code) errorCode = body.error.code;
-      if (body.error?.requestId) requestId = body.error.requestId;
+      const parsedError = apiErrorResponseSchema.safeParse(await response.json());
+      if (parsedError.success) {
+        errorMessage = parsedError.data.error.message;
+        errorCode = parsedError.data.error.code;
+        requestId = parsedError.data.error.requestId;
+      }
     } catch {
       // Response body was not JSON; keep generic HTTP error message.
     }

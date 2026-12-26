@@ -20,13 +20,13 @@ MongoDB (Mongoose)   Python + FastAPI ML Service
 
 ## 2. Why a Modular Monolith + Separate ML Service?
 
-| Decision                                                  | Trade-off                                                                        | Why it fits DukaanIQ                                                                                                              |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Modular monolith (`server/`)** instead of microservices | Shares a single deployment unit and runtime memory pool                          | Eliminates distributed transactions, network hops, and DevOps overhead while keeping clean module boundaries (`modules/<domain>`) |
-| **Separate `ml-service/` (Python + FastAPI)**             | Adds a second language/runtime and HTTP contract                                 | Uses the strongest ML ecosystem (`pandas`, `numpy`, `scikit-learn`) and allows independent CPU/memory scaling later               |
-| **npm workspaces (`client`, `server`)**                   | Slightly slower first install than pnpm in very large repos                      | Built into npm with zero extra tooling; keeps one lockfile, shared lint/format rules, and easy onboarding                         |
-| **Mongoose over native MongoDB driver**                   | Minor abstraction overhead                                                       | Strong schema definition, validation hooks, and clear TypeScript models; do not mix Mongoose and raw driver casually              |
-| **Vite dev proxy (`/api` → `localhost:4000`)**            | Only active in local dev (production uses reverse proxy / explicit CORS origins) | Avoids CORS friction locally and mirrors a clean same-origin `/api` production topology                                           |
+| Decision                                                  | Trade-off                                                                        | Why it fits DukaanIQ                                                                                                                            |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Modular monolith (`server/`)** instead of microservices | Shares a single deployment unit and runtime memory pool                          | Eliminates distributed transactions, network hops, and DevOps overhead while keeping clean module boundaries (`modules/<domain>`)               |
+| **Separate `ml-service/` (Python + FastAPI)**             | Adds a second language/runtime and HTTP contract                                 | Uses the strongest ML ecosystem (`pandas`, `numpy`, `scikit-learn`) and allows independent CPU/memory scaling later                             |
+| **npm workspaces (`packages/*`, `client`, `server`)**     | Slightly slower first install than pnpm in very large repos                      | Built into npm with zero extra tooling; keeps one lockfile, shared `@dukaaniq/contracts` schemas, shared lint/format rules, and easy onboarding |
+| **Mongoose over native MongoDB driver**                   | Minor abstraction overhead                                                       | Strong schema definition, validation hooks, and clear TypeScript models; do not mix Mongoose and raw driver casually                            |
+| **Vite dev proxy (`/api` → `localhost:4000`)**            | Only active in local dev (production uses reverse proxy / explicit CORS origins) | Avoids CORS friction locally and mirrors a clean same-origin `/api` production topology                                                         |
 
 ## 3. Multi-Tenant & RBAC Readiness (Planned — Not Yet Implemented)
 
@@ -51,7 +51,9 @@ Planned backend modules (not created as empty stubs in Phase 1):
 ## 5. Security Baseline Rules
 
 - Never commit `.env` files or hard-code secrets.
-- Validate environment variables at startup (`zod` in `server/src/config/env.ts`).
+- Validate environment variables at startup (`zod` v4 in `server/src/config/env.ts`), requiring `MONGODB_URI` and explicit non-wildcard `CLIENT_ORIGIN` in production, and never logging raw secret values.
+- Validate shared HTTP response and error contracts on both server and client via `@dukaaniq/contracts`.
+- Gracefully stop accepting HTTP connections on `SIGINT`/`SIGTERM`, let in-flight requests finish, close MongoDB afterward, and force exit after `SHUTDOWN_TIMEOUT_MS` if stuck.
 - Attach `X-Request-Id` to every response and include it in error payloads for tracing.
 - Apply `helmet` security headers and explicit CORS allow-lists (`CLIENT_ORIGIN`, never `*` with credentials).
 - Return safe, structured error JSON (`{ error: { code, message, requestId, details } }`) without leaking stack traces in production.

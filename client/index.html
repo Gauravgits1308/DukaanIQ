@@ -3,7 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DukaanIQ — Smart Retail SaaS Foundation</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>DukaanIQ — Smart Retail SaaS</title>
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('dukaaniq-theme');
+          var mode =
+            stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+          document.documentElement.classList.toggle('dark', resolved === 'dark');
+          document.documentElement.style.colorScheme = resolved;
+        } catch (e) {
+          // Ignore storage access errors in restricted browser contexts.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

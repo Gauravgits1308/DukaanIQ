@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { env } from '../../config/env.js';
 import { getDatabaseStatus } from '../../infrastructure/database/mongoose.js';
-import type { HealthResponse } from '../../shared/types/api.js';
+import type { HealthResponse } from '@dukaaniq/contracts';
 
 const APP_VERSION = '0.1.0';
 

@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from '../types/api.js';
+import type { ApiErrorCode } from '@dukaaniq/contracts';
 
 export class AppError extends Error {
   public readonly statusCode: number;

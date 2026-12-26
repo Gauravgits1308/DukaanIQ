@@ -1,5 +1,5 @@
+import { healthResponseSchema, type HealthResponse } from '@dukaaniq/contracts';
 import { apiRequest } from './apiClient';
-import type { HealthResponse } from '../types/api';
 
 export interface HealthCheckResult {
   data: HealthResponse;
@@ -8,7 +8,8 @@ export interface HealthCheckResult {
 
 export async function fetchApiHealth(signal?: AbortSignal): Promise<HealthCheckResult> {
   const startedAt = performance.now();
-  const data = await apiRequest<HealthResponse>('/api/v1/health', { signal });
+  const raw = await apiRequest<unknown>('/api/v1/health', { signal });
+  const data = healthResponseSchema.parse(raw);
   const latencyMs = Math.round(performance.now() - startedAt);
   return { data, latencyMs };
 }
