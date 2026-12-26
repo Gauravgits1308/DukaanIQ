@@ -15,49 +15,53 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Official DukaanIQ Canonical Brand & Semantic Tokens (Stitch Master Design System) */
+/*
+ * Official DukaanIQ Canonical Brand & Semantic Tokens (Stitch Master Design System).
+ * IMPORTANT: Source variables use the `--dq-*` prefix so Tailwind v4's `@theme inline`
+ * `--color-*` declarations never form self-referential CSS variable cycles.
+ */
 :root {
   --brand-forest: #145a43;
   --brand-saffron: #e6a23c;
   --brand-ivory: #f8f6ef;
   --brand-charcoal: #202923;
 
-  --color-primary: #145a43;
-  --color-on-primary: #ffffff;
-  --color-primary-container: #e3efea;
-  --color-on-primary-container: #0b3b2b;
+  --dq-primary: #145a43;
+  --dq-on-primary: #ffffff;
+  --dq-primary-container: #e3efea;
+  --dq-on-primary-container: #0b3b2b;
 
-  --color-secondary: #835500;
-  --color-on-secondary: #ffffff;
-  --color-secondary-container: #fdf1dc;
-  --color-on-secondary-container: #5a3a00;
+  --dq-secondary: #835500;
+  --dq-on-secondary: #ffffff;
+  --dq-secondary-container: #fdf1dc;
+  --dq-on-secondary-container: #5a3a00;
 
-  --color-background: #f8f6ef;
-  --color-on-background: #202923;
-  --color-surface: #ffffff;
-  --color-surface-dim: #efece3;
-  --color-surface-container-low: #fbf9f4;
-  --color-surface-container: #f4f1e8;
-  --color-surface-container-high: #eae6dc;
-  --color-on-surface: #202923;
-  --color-on-surface-variant: #4a554e;
-  --color-outline: #727d76;
-  --color-outline-variant: #d6d3c9;
+  --dq-background: #f8f6ef;
+  --dq-on-background: #202923;
+  --dq-surface: #ffffff;
+  --dq-surface-dim: #efece3;
+  --dq-surface-container-low: #fbf9f4;
+  --dq-surface-container: #f4f1e8;
+  --dq-surface-container-high: #eae6dc;
+  --dq-on-surface: #202923;
+  --dq-on-surface-variant: #4a554e;
+  --dq-outline: #727d76;
+  --dq-outline-variant: #d6d3c9;
 
-  --color-success: #15803d;
-  --color-on-success: #ffffff;
-  --color-success-container: #dcfce7;
-  --color-on-success-container: #14532d;
+  --dq-success: #15803d;
+  --dq-on-success: #ffffff;
+  --dq-success-container: #dcfce7;
+  --dq-on-success-container: #14532d;
 
-  --color-warning: #904d00;
-  --color-on-warning: #ffffff;
-  --color-warning-container: #fef3c7;
-  --color-on-warning-container: #78350f;
+  --dq-warning: #904d00;
+  --dq-on-warning: #ffffff;
+  --dq-warning-container: #fef3c7;
+  --dq-on-warning-container: #78350f;
 
-  --color-error: #ba1a1a;
-  --color-on-error: #ffffff;
-  --color-error-container: #fee2e2;
-  --color-on-error-container: #7f1d1d;
+  --dq-error: #ba1a1a;
+  --dq-on-error: #ffffff;
+  --dq-error-container: #fee2e2;
+  --dq-on-error-container: #7f1d1d;
 
   --shadow-card: 0 1px 2px rgba(32, 41, 35, 0.04);
   --shadow-overlay: 0 12px 32px -4px rgba(32, 41, 35, 0.12);
@@ -72,42 +76,42 @@
 }
 
 .dark {
-  --color-primary: #63b995;
-  --color-on-primary: #002b1d;
-  --color-primary-container: #145a43;
-  --color-on-primary-container: #d2f4e5;
+  --dq-primary: #63b995;
+  --dq-on-primary: #002b1d;
+  --dq-primary-container: #145a43;
+  --dq-on-primary-container: #d2f4e5;
 
-  --color-secondary: #e6a23c;
-  --color-on-secondary: #2b1900;
-  --color-secondary-container: #4a320c;
-  --color-on-secondary-container: #ffe0b2;
+  --dq-secondary: #e6a23c;
+  --dq-on-secondary: #2b1900;
+  --dq-secondary-container: #4a320c;
+  --dq-on-secondary-container: #ffe0b2;
 
-  --color-background: #131915;
-  --color-on-background: #e6ece8;
-  --color-surface: #1a221d;
-  --color-surface-dim: #0f1411;
-  --color-surface-container-low: #1e2721;
-  --color-surface-container: #242e28;
-  --color-surface-container-high: #2c3831;
-  --color-on-surface: #e6ece8;
-  --color-on-surface-variant: #a8b3ac;
-  --color-outline: #6e7a73;
-  --color-outline-variant: #2f3a33;
+  --dq-background: #131915;
+  --dq-on-background: #e6ece8;
+  --dq-surface: #1a221d;
+  --dq-surface-dim: #0f1411;
+  --dq-surface-container-low: #1e2721;
+  --dq-surface-container: #242e28;
+  --dq-surface-container-high: #2c3831;
+  --dq-on-surface: #e6ece8;
+  --dq-on-surface-variant: #a8b3ac;
+  --dq-outline: #6e7a73;
+  --dq-outline-variant: #2f3a33;
 
-  --color-success: #5ebf74;
-  --color-on-success: #003012;
-  --color-success-container: #0e3b1d;
-  --color-on-success-container: #bbf7d0;
+  --dq-success: #5ebf74;
+  --dq-on-success: #003012;
+  --dq-success-container: #0e3b1d;
+  --dq-on-success-container: #bbf7d0;
 
-  --color-warning: #f5b04c;
-  --color-on-warning: #3b1e00;
-  --color-warning-container: #452a06;
-  --color-on-warning-container: #fde68a;
+  --dq-warning: #f5b04c;
+  --dq-on-warning: #3b1e00;
+  --dq-warning-container: #452a06;
+  --dq-on-warning-container: #fde68a;
 
-  --color-error: #f87171;
-  --color-on-error: #450a0a;
-  --color-error-container: #5c1414;
-  --color-on-error-container: #fecaca;
+  --dq-error: #f87171;
+  --dq-on-error: #450a0a;
+  --dq-error-container: #5c1414;
+  --dq-on-error-container: #fecaca;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
   --shadow-overlay: 0 12px 32px -4px rgba(0, 0, 0, 0.45);
@@ -119,42 +123,42 @@
   --color-ivory: var(--brand-ivory);
   --color-charcoal: var(--brand-charcoal);
 
-  --color-primary: var(--color-primary);
-  --color-on-primary: var(--color-on-primary);
-  --color-primary-container: var(--color-primary-container);
-  --color-on-primary-container: var(--color-on-primary-container);
+  --color-primary: var(--dq-primary);
+  --color-on-primary: var(--dq-on-primary);
+  --color-primary-container: var(--dq-primary-container);
+  --color-on-primary-container: var(--dq-on-primary-container);
 
-  --color-secondary: var(--color-secondary);
-  --color-on-secondary: var(--color-on-secondary);
-  --color-secondary-container: var(--color-secondary-container);
-  --color-on-secondary-container: var(--color-on-secondary-container);
+  --color-secondary: var(--dq-secondary);
+  --color-on-secondary: var(--dq-on-secondary);
+  --color-secondary-container: var(--dq-secondary-container);
+  --color-on-secondary-container: var(--dq-on-secondary-container);
 
-  --color-background: var(--color-background);
-  --color-on-background: var(--color-on-background);
-  --color-surface: var(--color-surface);
-  --color-surface-dim: var(--color-surface-dim);
-  --color-surface-container-low: var(--color-surface-container-low);
-  --color-surface-container: var(--color-surface-container);
-  --color-surface-container-high: var(--color-surface-container-high);
-  --color-on-surface: var(--color-on-surface);
-  --color-on-surface-variant: var(--color-on-surface-variant);
-  --color-outline: var(--color-outline);
-  --color-outline-variant: var(--color-outline-variant);
+  --color-background: var(--dq-background);
+  --color-on-background: var(--dq-on-background);
+  --color-surface: var(--dq-surface);
+  --color-surface-dim: var(--dq-surface-dim);
+  --color-surface-container-low: var(--dq-surface-container-low);
+  --color-surface-container: var(--dq-surface-container);
+  --color-surface-container-high: var(--dq-surface-container-high);
+  --color-on-surface: var(--dq-on-surface);
+  --color-on-surface-variant: var(--dq-on-surface-variant);
+  --color-outline: var(--dq-outline);
+  --color-outline-variant: var(--dq-outline-variant);
 
-  --color-success: var(--color-success);
-  --color-on-success: var(--color-on-success);
-  --color-success-container: var(--color-success-container);
-  --color-on-success-container: var(--color-on-success-container);
+  --color-success: var(--dq-success);
+  --color-on-success: var(--dq-on-success);
+  --color-success-container: var(--dq-success-container);
+  --color-on-success-container: var(--dq-on-success-container);
 
-  --color-warning: var(--color-warning);
-  --color-on-warning: var(--color-on-warning);
-  --color-warning-container: var(--color-warning-container);
-  --color-on-warning-container: var(--color-on-warning-container);
+  --color-warning: var(--dq-warning);
+  --color-on-warning: var(--dq-on-warning);
+  --color-warning-container: var(--dq-warning-container);
+  --color-on-warning-container: var(--dq-on-warning-container);
 
-  --color-error: var(--color-error);
-  --color-on-error: var(--color-on-error);
-  --color-error-container: var(--color-error-container);
-  --color-on-error-container: var(--color-on-error-container);
+  --color-error: var(--dq-error);
+  --color-on-error: var(--dq-on-error);
+  --color-error-container: var(--dq-error-container);
+  --color-on-error-container: var(--dq-on-error-container);
 
   --font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   --font-devanagari: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
@@ -172,8 +176,8 @@
 
 @layer base {
   html {
-    background-color: var(--color-background);
-    color: var(--color-on-background);
+    background-color: var(--dq-background);
+    color: var(--dq-on-background);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -186,8 +190,8 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: var(--color-background);
-    color: var(--color-on-background);
+    background-color: var(--dq-background);
+    color: var(--dq-on-background);
   }
 
   /* Keep Hindi matras cleanly padded above/below line boxes */

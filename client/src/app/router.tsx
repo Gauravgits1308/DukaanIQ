@@ -3,42 +3,89 @@ import { AdminShell } from '../components/layout/AdminShell';
 import { AppShell } from '../components/layout/AppShell';
 import { AuthLayout } from '../components/layout/AuthLayout';
 import { OWNER_NAV_ITEMS, STAFF_NAV_ITEMS } from '../config/navigation';
-import { AuthLandingPage } from '../pages/AuthLandingPage';
+import { ForgotPasswordPage } from '../features/auth/pages/ForgotPasswordPage';
+import { LoginPage } from '../features/auth/pages/LoginPage';
+import { RegisterPage } from '../features/auth/pages/RegisterPage';
+import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
+import { VerifyPage } from '../features/auth/pages/VerifyPage';
+import { WelcomePage } from '../features/auth/pages/WelcomePage';
+import { BusinessSetupPage } from '../features/onboarding/pages/BusinessSetupPage';
+import { OnboardingCompletePage } from '../features/onboarding/pages/OnboardingCompletePage';
+import { ShopCreationPage } from '../features/onboarding/pages/ShopCreationPage';
 import { FoundationShowcasePage } from '../pages/FoundationShowcasePage';
 import { ModuleShellPage } from '../pages/ModuleShellPage';
+import { RedirectIfAuthenticated, RequireAuth, RequireShop } from './guards/RouteGuards';
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <Navigate to="/app/demo/dashboard" replace />,
+    element: <Navigate to="/welcome" replace />,
   },
-  // Auth & Onboarding Route Group
+  // Public Auth & Onboarding Route Group
   {
     element: <AuthLayout />,
     children: [
-      { path: '/welcome', element: <AuthLandingPage headingKey="auth:title" /> },
-      { path: '/auth/login', element: <AuthLandingPage headingKey="auth:signIn" /> },
-      { path: '/auth/register', element: <AuthLandingPage headingKey="auth:register" /> },
-      { path: '/auth/verify', element: <AuthLandingPage headingKey="auth:verify" /> },
+      { path: '/welcome', element: <WelcomePage /> },
       {
-        path: '/auth/forgot-password',
-        element: <AuthLandingPage headingKey="auth:forgotPassword" />,
+        path: '/auth/login',
+        element: (
+          <RedirectIfAuthenticated>
+            <LoginPage />
+          </RedirectIfAuthenticated>
+        ),
       },
-      { path: '/onboarding/shop', element: <AuthLandingPage headingKey="auth:onboardingShop" /> },
+      {
+        path: '/auth/register',
+        element: (
+          <RedirectIfAuthenticated>
+            <RegisterPage />
+          </RedirectIfAuthenticated>
+        ),
+      },
+      {
+        path: '/auth/verify',
+        element: (
+          <RequireAuth>
+            <VerifyPage />
+          </RequireAuth>
+        ),
+      },
+      { path: '/auth/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/auth/reset-password', element: <ResetPasswordPage /> },
+      {
+        path: '/onboarding/shop',
+        element: (
+          <RequireAuth>
+            <ShopCreationPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: '/onboarding/business-setup',
-        element: <AuthLandingPage headingKey="auth:onboardingSetup" />,
+        element: (
+          <RequireAuth>
+            <BusinessSetupPage />
+          </RequireAuth>
+        ),
       },
       {
         path: '/onboarding/complete',
-        element: <AuthLandingPage headingKey="auth:onboardingComplete" />,
+        element: (
+          <RequireAuth>
+            <OnboardingCompletePage />
+          </RequireAuth>
+        ),
       },
     ],
   },
-  // Shop Owner Route Group (auth/membership guards to be wired in identity phase)
+  // Protected Shop Owner Route Group (verified auth + active membership)
   {
     path: '/app/:shopId',
-    element: <AppShell panel="owner" navItems={OWNER_NAV_ITEMS} />,
+    element: (
+      <RequireShop>
+        <AppShell panel="owner" navItems={OWNER_NAV_ITEMS} />
+      </RequireShop>
+    ),
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <FoundationShowcasePage /> },
@@ -70,10 +117,14 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  // Staff Route Group
+  // Protected Staff Route Group
   {
     path: '/staff/:shopId',
-    element: <AppShell panel="staff" navItems={STAFF_NAV_ITEMS} />,
+    element: (
+      <RequireShop>
+        <AppShell panel="staff" navItems={STAFF_NAV_ITEMS} />
+      </RequireShop>
+    ),
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       {
@@ -229,6 +280,6 @@ export const router = createBrowserRouter([
     : []),
   {
     path: '*',
-    element: <Navigate to="/app/demo/dashboard" replace />,
+    element: <Navigate to="/welcome" replace />,
   },
 ]);
