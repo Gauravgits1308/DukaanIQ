@@ -9,6 +9,14 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
 import { VerifyPage } from '../features/auth/pages/VerifyPage';
 import { WelcomePage } from '../features/auth/pages/WelcomePage';
+import { CategoriesUnitsPage } from '../features/inventory/pages/CategoriesUnitsPage';
+import { InventoryOverviewPage } from '../features/inventory/pages/InventoryOverviewPage';
+import { LowStockPage } from '../features/inventory/pages/LowStockPage';
+import { ProductCataloguePage } from '../features/inventory/pages/ProductCataloguePage';
+import { ProductDetailsPage } from '../features/inventory/pages/ProductDetailsPage';
+import { ProductFormPage } from '../features/inventory/pages/ProductFormPage';
+import { StockAdjustmentPage } from '../features/inventory/pages/StockAdjustmentPage';
+import { StockMovementHistoryPage } from '../features/inventory/pages/StockMovementHistoryPage';
 import { BusinessSetupPage } from '../features/onboarding/pages/BusinessSetupPage';
 import { OnboardingCompletePage } from '../features/onboarding/pages/OnboardingCompletePage';
 import { ShopCreationPage } from '../features/onboarding/pages/ShopCreationPage';
@@ -89,10 +97,15 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
       { path: 'dashboard', element: <FoundationShowcasePage /> },
-      {
-        path: 'inventory/*',
-        element: <ModuleShellPage titleKey="inventory:title" icon="inventory_2" />,
-      },
+      { path: 'inventory', element: <InventoryOverviewPage /> },
+      { path: 'inventory/products', element: <ProductCataloguePage /> },
+      { path: 'inventory/products/new', element: <ProductFormPage /> },
+      { path: 'inventory/products/:productId', element: <ProductDetailsPage /> },
+      { path: 'inventory/products/:productId/edit', element: <ProductFormPage /> },
+      { path: 'inventory/categories', element: <CategoriesUnitsPage /> },
+      { path: 'inventory/adjustments', element: <StockAdjustmentPage /> },
+      { path: 'inventory/movements', element: <StockMovementHistoryPage /> },
+      { path: 'inventory/low-stock', element: <LowStockPage /> },
       { path: 'pos/*', element: <ModuleShellPage titleKey="pos:title" icon="point_of_sale" /> },
       {
         path: 'purchases/*',
@@ -132,10 +145,15 @@ export const router = createBrowserRouter([
         element: <ModuleShellPage titleKey="dashboard:title" icon="dashboard" />,
       },
       { path: 'pos/*', element: <ModuleShellPage titleKey="pos:title" icon="point_of_sale" /> },
-      {
-        path: 'inventory/*',
-        element: <ModuleShellPage titleKey="inventory:title" icon="inventory_2" />,
-      },
+      { path: 'inventory', element: <InventoryOverviewPage /> },
+      { path: 'inventory/products', element: <ProductCataloguePage /> },
+      { path: 'inventory/products/new', element: <ProductFormPage /> },
+      { path: 'inventory/products/:productId', element: <ProductDetailsPage /> },
+      { path: 'inventory/products/:productId/edit', element: <ProductFormPage /> },
+      { path: 'inventory/categories', element: <CategoriesUnitsPage /> },
+      { path: 'inventory/adjustments', element: <StockAdjustmentPage /> },
+      { path: 'inventory/movements', element: <StockMovementHistoryPage /> },
+      { path: 'inventory/low-stock', element: <LowStockPage /> },
       {
         path: 'customers/*',
         element: <ModuleShellPage titleKey="customers:title" icon="groups" />,
