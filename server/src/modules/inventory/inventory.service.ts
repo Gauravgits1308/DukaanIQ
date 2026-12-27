@@ -95,7 +95,9 @@ function isTransactionUnsupportedError(error: unknown): boolean {
  * Runs a stock/inventory mutation inside a strict MongoDB ACID transaction.
  * Never silently downgrades to non-transactional compensating writes.
  */
-async function runInStrictTransaction<T>(fn: (session: ClientSession) => Promise<T>): Promise<T> {
+export async function runInStrictTransaction<T>(
+  fn: (session: ClientSession) => Promise<T>,
+): Promise<T> {
   const session = await mongoose.startSession();
   try {
     let result!: T;
@@ -164,6 +166,7 @@ function toProductDto(
     description: doc.description ?? null,
     sku: doc.sku,
     barcode: doc.barcode ?? null,
+    hsnCode: doc.hsnCode ?? null,
     categoryId: doc.categoryId.toString(),
     categoryName,
     subcategory: doc.subcategory ?? null,
@@ -475,7 +478,7 @@ export async function updateUnit(
 
 // --- Stock Ledger Core (Strict Replica-Set Transaction) ---
 
-interface LedgerMutationArgs {
+export interface LedgerMutationArgs {
   shopId: string;
   productId: string;
   variantId?: string | null;
@@ -491,7 +494,7 @@ interface LedgerMutationArgs {
   session: ClientSession;
 }
 
-async function applyStockMovementInSession(args: LedgerMutationArgs): Promise<{
+export async function applyStockMovementInSession(args: LedgerMutationArgs): Promise<{
   previousBalanceMilli: number;
   resultingBalanceMilli: number;
   quantityDeltaMilli: number;
@@ -653,6 +656,7 @@ export async function createProduct(
             description: input.description ?? null,
             sku: input.sku,
             barcode: input.barcode ?? null,
+            hsnCode: input.hsnCode ?? null,
             categoryId: new mongoose.Types.ObjectId(input.categoryId),
             subcategory: input.subcategory ?? null,
             unitId: new mongoose.Types.ObjectId(input.unitId),
@@ -897,6 +901,7 @@ export async function updateProduct(
   if (input.description !== undefined) updateFields.description = input.description ?? null;
   if (input.sku !== undefined) updateFields.sku = input.sku;
   if (input.barcode !== undefined) updateFields.barcode = input.barcode ?? null;
+  if (input.hsnCode !== undefined) updateFields.hsnCode = input.hsnCode ?? null;
   if (input.categoryId !== undefined)
     updateFields.categoryId = new mongoose.Types.ObjectId(input.categoryId);
   if (input.subcategory !== undefined) updateFields.subcategory = input.subcategory ?? null;

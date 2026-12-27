@@ -9,6 +9,7 @@ import { requestIdMiddleware } from './middleware/requestId.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
+import { posRouter } from './modules/pos/pos.routes.js';
 import { shopRouter } from './modules/shops/shop.routes.js';
 
 export function createApp(): express.Express {
@@ -30,6 +31,7 @@ export function createApp(): express.Express {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/shops', shopRouter);
   app.use('/api/v1/shops/:shopId/inventory', inventoryRouter);
+  app.use('/api/v1/shops/:shopId/pos', posRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -210,6 +210,16 @@ export const createProductSchema = z
       .max(40)
       .transform((v) => v.toUpperCase()),
     barcode: optionalTrimmedString(48),
+    hsnCode: z
+      .string()
+      .trim()
+      .transform((val) => (val === '' ? null : val))
+      .nullable()
+      .optional()
+      .refine(
+        (val) => val === undefined || val === null || /^\d{4}(\d{2})?(\d{2})?$/.test(val),
+        'HSN/SAC code must be 4, 6, or 8 digits.',
+      ),
     categoryId: z.string().trim().min(1, 'Category is required.'),
     subcategory: optionalTrimmedString(60),
     unitId: z.string().trim().min(1, 'Selling unit is required.'),
@@ -250,6 +260,16 @@ export const updateProductSchema = z
       .transform((v) => v.toUpperCase())
       .optional(),
     barcode: optionalTrimmedString(48),
+    hsnCode: z
+      .string()
+      .trim()
+      .transform((val) => (val === '' ? null : val))
+      .nullable()
+      .optional()
+      .refine(
+        (val) => val === undefined || val === null || /^\d{4}(\d{2})?(\d{2})?$/.test(val),
+        'HSN/SAC code must be 4, 6, or 8 digits.',
+      ),
     categoryId: z.string().trim().min(1).optional(),
     subcategory: optionalTrimmedString(60),
     unitId: z.string().trim().min(1).optional(),
@@ -290,6 +310,7 @@ export const productResponseSchema = z.object({
   description: z.string().nullable(),
   sku: z.string(),
   barcode: z.string().nullable(),
+  hsnCode: z.string().nullable().optional(),
   categoryId: z.string(),
   categoryName: z.string(),
   subcategory: z.string().nullable(),

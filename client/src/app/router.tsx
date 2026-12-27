@@ -17,6 +17,13 @@ import { ProductDetailsPage } from '../features/inventory/pages/ProductDetailsPa
 import { ProductFormPage } from '../features/inventory/pages/ProductFormPage';
 import { StockAdjustmentPage } from '../features/inventory/pages/StockAdjustmentPage';
 import { StockMovementHistoryPage } from '../features/inventory/pages/StockMovementHistoryPage';
+import { HeldBillsPage } from '../features/pos/pages/HeldBillsPage';
+import { PaymentHistoryPage } from '../features/pos/pages/PaymentHistoryPage';
+import { PosWorkspacePage } from '../features/pos/pages/PosWorkspacePage';
+import { ReceiptPreviewPage } from '../features/pos/pages/ReceiptPreviewPage';
+import { ReturnsRefundsPage } from '../features/pos/pages/ReturnsRefundsPage';
+import { SaleDetailInvoicePage } from '../features/pos/pages/SaleDetailInvoicePage';
+import { SalesListPage } from '../features/pos/pages/SalesListPage';
 import { BusinessSetupPage } from '../features/onboarding/pages/BusinessSetupPage';
 import { OnboardingCompletePage } from '../features/onboarding/pages/OnboardingCompletePage';
 import { ShopCreationPage } from '../features/onboarding/pages/ShopCreationPage';
@@ -106,7 +113,13 @@ export const router = createBrowserRouter([
       { path: 'inventory/adjustments', element: <StockAdjustmentPage /> },
       { path: 'inventory/movements', element: <StockMovementHistoryPage /> },
       { path: 'inventory/low-stock', element: <LowStockPage /> },
-      { path: 'pos/*', element: <ModuleShellPage titleKey="pos:title" icon="point_of_sale" /> },
+      { path: 'pos', element: <PosWorkspacePage /> },
+      { path: 'held-bills', element: <HeldBillsPage /> },
+      { path: 'sales', element: <SalesListPage /> },
+      { path: 'sales/payments', element: <PaymentHistoryPage /> },
+      { path: 'sales/:saleId', element: <SaleDetailInvoicePage /> },
+      { path: 'sales/:saleId/receipt', element: <ReceiptPreviewPage /> },
+      { path: 'returns', element: <ReturnsRefundsPage /> },
       {
         path: 'purchases/*',
         element: <ModuleShellPage titleKey="purchases:title" icon="shopping_cart" />,
@@ -144,7 +157,13 @@ export const router = createBrowserRouter([
         path: 'dashboard',
         element: <ModuleShellPage titleKey="dashboard:title" icon="dashboard" />,
       },
-      { path: 'pos/*', element: <ModuleShellPage titleKey="pos:title" icon="point_of_sale" /> },
+      { path: 'pos', element: <PosWorkspacePage /> },
+      { path: 'held-bills', element: <HeldBillsPage /> },
+      { path: 'sales', element: <SalesListPage /> },
+      { path: 'sales/payments', element: <PaymentHistoryPage /> },
+      { path: 'sales/:saleId', element: <SaleDetailInvoicePage /> },
+      { path: 'sales/:saleId/receipt', element: <ReceiptPreviewPage /> },
+      { path: 'returns', element: <ReturnsRefundsPage /> },
       { path: 'inventory', element: <InventoryOverviewPage /> },
       { path: 'inventory/products', element: <ProductCataloguePage /> },
       { path: 'inventory/products/new', element: <ProductFormPage /> },

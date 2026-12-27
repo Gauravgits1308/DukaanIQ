@@ -73,9 +73,9 @@ async function runSingleFlightRefresh(): Promise<string | null> {
 
 export async function apiRequest<T>(
   path: string,
-  init?: RequestInit & { skipAuthRetry?: boolean },
+  init?: RequestInit & { skipAuthRetry?: boolean; onResponse?: (response: Response) => void },
 ): Promise<T> {
-  const { skipAuthRetry = false, ...fetchInit } = init ?? {};
+  const { skipAuthRetry = false, onResponse, ...fetchInit } = init ?? {};
   const currentToken = getAccessToken();
 
   let response = await executeFetch(path, fetchInit, currentToken);
@@ -86,6 +86,8 @@ export async function apiRequest<T>(
       response = await executeFetch(path, fetchInit, newToken);
     }
   }
+
+  onResponse?.(response);
 
   if (!response.ok) {
     let errorMessage = `Request failed with status ${response.status}`;
@@ -109,4 +111,31 @@ export async function apiRequest<T>(
   }
 
   return (await response.json()) as T;
+}
+
+export async function apiRequestText(
+  path: string,
+  init?: RequestInit & { skipAuthRetry?: boolean },
+): Promise<string> {
+  const { skipAuthRetry = false, ...fetchInit } = init ?? {};
+  const currentToken = getAccessToken();
+
+  let response = await executeFetch(path, fetchInit, currentToken);
+
+  if (response.status === 401 && !skipAuthRetry && !NON_REFRESH_PATHS.has(path) && refreshHandler) {
+    const newToken = await runSingleFlightRefresh();
+    if (newToken) {
+      response = await executeFetch(path, fetchInit, newToken);
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiClientError(
+      `Request failed with status ${response.status}`,
+      response.status,
+      'HTTP_ERROR',
+    );
+  }
+
+  return response.text();
 }

@@ -27,16 +27,34 @@ beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(replSet.getUri());
 
-  const [{ createApp }, memMod, balMod, movMod] = await Promise.all([
-    import('../src/app.js'),
-    import('../src/modules/shops/shopMembership.model.js'),
-    import('../src/modules/inventory/inventoryBalance.model.js'),
-    import('../src/modules/inventory/stockMovement.model.js'),
-  ]);
+  const [{ createApp }, userMod, shopMod, memMod, catMod, unitMod, prodMod, balMod, movMod] =
+    await Promise.all([
+      import('../src/app.js'),
+      import('../src/modules/users/user.model.js'),
+      import('../src/modules/shops/shop.model.js'),
+      import('../src/modules/shops/shopMembership.model.js'),
+      import('../src/modules/inventory/category.model.js'),
+      import('../src/modules/inventory/unit.model.js'),
+      import('../src/modules/inventory/product.model.js'),
+      import('../src/modules/inventory/inventoryBalance.model.js'),
+      import('../src/modules/inventory/stockMovement.model.js'),
+    ]);
   app = createApp();
   ShopMembershipModel = memMod.ShopMembershipModel;
   InventoryBalanceModel = balMod.InventoryBalanceModel;
   StockMovementModel = movMod.StockMovementModel;
+
+  // Build indexes upfront so first replica-set transactions never hit cold-start catalog/IX locks.
+  await Promise.all([
+    userMod.UserModel.init(),
+    shopMod.ShopModel.init(),
+    ShopMembershipModel.init(),
+    catMod.CategoryModel.init(),
+    unitMod.UnitModel.init(),
+    prodMod.ProductModel.init(),
+    InventoryBalanceModel.init(),
+    StockMovementModel.init(),
+  ]);
 });
 
 beforeEach(async () => {

@@ -20,6 +20,12 @@ const productSchema = new Schema(
     description: { type: String, trim: true, default: null, maxlength: 500 },
     sku: { type: String, required: true, trim: true, uppercase: true, maxlength: 40 },
     barcode: { type: String, trim: true, default: null, maxlength: 48 },
+    hsnCode: {
+      type: String,
+      trim: true,
+      default: null,
+      match: /^\d{4}(\d{2})?(\d{2})?$/,
+    },
     categoryId: { type: Schema.Types.ObjectId, ref: 'Category', required: true },
     subcategory: { type: String, trim: true, default: null, maxlength: 60 },
     unitId: { type: Schema.Types.ObjectId, ref: 'Unit', required: true },
