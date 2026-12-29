@@ -24,6 +24,17 @@ import { ReceiptPreviewPage } from '../features/pos/pages/ReceiptPreviewPage';
 import { ReturnsRefundsPage } from '../features/pos/pages/ReturnsRefundsPage';
 import { SaleDetailInvoicePage } from '../features/pos/pages/SaleDetailInvoicePage';
 import { SalesListPage } from '../features/pos/pages/SalesListPage';
+import { GoodsReceiptPage } from '../features/purchases/pages/GoodsReceiptPage';
+import { PurchaseHistoryPage } from '../features/purchases/pages/PurchaseHistoryPage';
+import { PurchaseInvoicesPage } from '../features/purchases/pages/PurchaseInvoicesPage';
+import { PurchaseOrderDetailPage } from '../features/purchases/pages/PurchaseOrderDetailPage';
+import { PurchaseOrderFormPage } from '../features/purchases/pages/PurchaseOrderFormPage';
+import { PurchaseOrdersListPage } from '../features/purchases/pages/PurchaseOrdersListPage';
+import { PurchaseOverviewPage } from '../features/purchases/pages/PurchaseOverviewPage';
+import { PurchaseReturnsPage } from '../features/purchases/pages/PurchaseReturnsPage';
+import { SupplierLedgerPage } from '../features/purchases/pages/SupplierLedgerPage';
+import { SupplierPaymentsPage } from '../features/purchases/pages/SupplierPaymentsPage';
+import { SuppliersPage } from '../features/purchases/pages/SuppliersPage';
 import { BusinessSetupPage } from '../features/onboarding/pages/BusinessSetupPage';
 import { OnboardingCompletePage } from '../features/onboarding/pages/OnboardingCompletePage';
 import { ShopCreationPage } from '../features/onboarding/pages/ShopCreationPage';
@@ -120,10 +131,17 @@ export const router = createBrowserRouter([
       { path: 'sales/:saleId', element: <SaleDetailInvoicePage /> },
       { path: 'sales/:saleId/receipt', element: <ReceiptPreviewPage /> },
       { path: 'returns', element: <ReturnsRefundsPage /> },
-      {
-        path: 'purchases/*',
-        element: <ModuleShellPage titleKey="purchases:title" icon="shopping_cart" />,
-      },
+      { path: 'purchases', element: <PurchaseOverviewPage /> },
+      { path: 'purchases/suppliers', element: <SuppliersPage /> },
+      { path: 'purchases/suppliers/:supplierId/ledger', element: <SupplierLedgerPage /> },
+      { path: 'purchases/orders', element: <PurchaseOrdersListPage /> },
+      { path: 'purchases/orders/new', element: <PurchaseOrderFormPage /> },
+      { path: 'purchases/orders/:poId', element: <PurchaseOrderDetailPage /> },
+      { path: 'purchases/grn/new', element: <GoodsReceiptPage /> },
+      { path: 'purchases/invoices/new', element: <PurchaseInvoicesPage /> },
+      { path: 'purchases/payments', element: <SupplierPaymentsPage /> },
+      { path: 'purchases/returns', element: <PurchaseReturnsPage /> },
+      { path: 'purchases/history', element: <PurchaseHistoryPage /> },
       {
         path: 'customers/*',
         element: <ModuleShellPage titleKey="customers:title" icon="groups" />,
@@ -177,10 +195,17 @@ export const router = createBrowserRouter([
         path: 'customers/*',
         element: <ModuleShellPage titleKey="customers:title" icon="groups" />,
       },
-      {
-        path: 'purchases/*',
-        element: <ModuleShellPage titleKey="purchases:title" icon="shopping_cart" />,
-      },
+      { path: 'purchases', element: <PurchaseOverviewPage /> },
+      { path: 'purchases/suppliers', element: <SuppliersPage /> },
+      { path: 'purchases/suppliers/:supplierId/ledger', element: <SupplierLedgerPage /> },
+      { path: 'purchases/orders', element: <PurchaseOrdersListPage /> },
+      { path: 'purchases/orders/new', element: <PurchaseOrderFormPage /> },
+      { path: 'purchases/orders/:poId', element: <PurchaseOrderDetailPage /> },
+      { path: 'purchases/grn/new', element: <GoodsReceiptPage /> },
+      { path: 'purchases/invoices/new', element: <PurchaseInvoicesPage /> },
+      { path: 'purchases/payments', element: <SupplierPaymentsPage /> },
+      { path: 'purchases/returns', element: <PurchaseReturnsPage /> },
+      { path: 'purchases/history', element: <PurchaseHistoryPage /> },
     ],
   },
   // Super Admin Route Group — dev-only preview shell; NOT exposed in production builds
