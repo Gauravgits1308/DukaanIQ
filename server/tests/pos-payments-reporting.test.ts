@@ -491,4 +491,194 @@ describe('Phase 19D.3 — Payment Summary Accuracy, Exact CSV Formatting & End-t
     expect(bCsv.status).toBe(200);
     expect(bCsv.text).not.toContain('INV-2627-900001');
   });
+
+  it('strictly allowlists settled payment statuses and confirmed refund method/status pairs in listPayments summary', async () => {
+    const env = await seedShop('a');
+    const shopObjId = new mongoose.Types.ObjectId(env.shopId);
+    const saleObjId = new mongoose.Types.ObjectId();
+    const retObjId = new mongoose.Types.ObjectId();
+    const ownerObjId = new mongoose.Types.ObjectId(env.ownerUserId);
+    const now = new Date();
+
+    await PaymentModel.collection.insertMany([
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        invoiceNumber: 'INV-ALLOW-1',
+        method: 'CASH',
+        verificationSource: 'CASH_COUNTER',
+        status: 'SUCCEEDED',
+        amountMinor: 1_000,
+        tenderedMinor: 1_000,
+        changeDueMinor: 0,
+        refundedAmountMinor: 0,
+        reference: null,
+        recordedByUserId: ownerObjId,
+        paidAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        invoiceNumber: 'INV-ALLOW-2',
+        method: 'UPI',
+        verificationSource: 'MANUAL_ENTRY',
+        status: 'PENDING',
+        amountMinor: 2_000,
+        tenderedMinor: null,
+        changeDueMinor: 0,
+        refundedAmountMinor: 0,
+        reference: null,
+        recordedByUserId: ownerObjId,
+        paidAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        invoiceNumber: 'INV-ALLOW-3',
+        method: 'CARD',
+        verificationSource: 'MANUAL_ENTRY',
+        status: 'UNEXPECTED_UNKNOWN',
+        amountMinor: 9_999,
+        tenderedMinor: null,
+        changeDueMinor: 0,
+        refundedAmountMinor: 0,
+        reference: null,
+        recordedByUserId: ownerObjId,
+        paidAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        invoiceNumber: 'INV-ALLOW-4',
+        method: 'CREDIT',
+        verificationSource: 'CREDIT_ACCOUNT',
+        status: 'RECORDED_CREDIT',
+        amountMinor: 3_000,
+        tenderedMinor: null,
+        changeDueMinor: 0,
+        refundedAmountMinor: 0,
+        reference: null,
+        recordedByUserId: ownerObjId,
+        paidAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    await RefundModel.collection.insertMany([
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        returnId: retObjId,
+        paymentId: null,
+        refundReference: 'REF-ALLOW-1',
+        method: 'CASH',
+        status: 'SUCCEEDED',
+        amountMinor: 400,
+        externalRef: null,
+        processedByUserId: ownerObjId,
+        idempotencyKey: 'ref-allow-1',
+        processedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        returnId: retObjId,
+        paymentId: null,
+        refundReference: 'REF-ALLOW-2',
+        method: 'UPI_MANUAL',
+        status: 'INITIATED',
+        amountMinor: 500,
+        externalRef: null,
+        processedByUserId: ownerObjId,
+        idempotencyKey: 'ref-allow-2',
+        processedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        returnId: retObjId,
+        paymentId: null,
+        refundReference: 'REF-ALLOW-3',
+        method: 'KHATA_ADJUSTMENT',
+        status: 'APPLIED_TO_KHATA',
+        amountMinor: 600,
+        externalRef: null,
+        processedByUserId: ownerObjId,
+        idempotencyKey: 'ref-allow-3',
+        processedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        returnId: retObjId,
+        paymentId: null,
+        refundReference: 'REF-ALLOW-4',
+        method: 'CUSTOMER_ADVANCE',
+        status: 'SUCCEEDED', // mismatched status for non-cash method
+        amountMinor: 700,
+        externalRef: null,
+        processedByUserId: ownerObjId,
+        idempotencyKey: 'ref-allow-4',
+        processedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        _id: new mongoose.Types.ObjectId(),
+        shopId: shopObjId,
+        saleId: saleObjId,
+        returnId: retObjId,
+        paymentId: null,
+        refundReference: 'REF-ALLOW-5',
+        method: 'CARD_MANUAL',
+        status: 'FAILED',
+        amountMinor: 800,
+        externalRef: null,
+        processedByUserId: ownerObjId,
+        idempotencyKey: 'ref-allow-5',
+        processedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    const res = await request(app)
+      .get(`/api/v1/shops/${env.shopId}/pos/payments`)
+      .set('Authorization', `Bearer ${env.ownerToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toEqual({
+      cashMinor: 1_000,
+      upiMinor: 0,
+      cardMinor: 0,
+      collectedMinor: 1_000,
+      creditMinor: 3_000,
+      totalSalesMinor: 4_000,
+      pendingMinor: 2_000,
+      refundPayoutsMinor: 400, // INITIATED 500 & FAILED 800 excluded
+      khataAdjustmentsMinor: 600,
+      customerAdvancesMinor: 0, // mismatched SUCCEEDED 700 excluded
+      refundsMinor: 1_000,
+    });
+  });
 });

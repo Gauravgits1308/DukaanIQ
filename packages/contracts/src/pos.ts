@@ -375,6 +375,8 @@ export const saleLineDtoSchema = z.object({
   quantity: z.number(),
   returnedQuantity: z.number(),
   unitPriceMinor: paiseSchema,
+  /** Optional historical unit purchase cost snapshot in integer paise (omitted for pre-21A sales or unauthorized roles; missing != 0). */
+  unitCostSnapshotMinor: paiseSchema.optional(),
   mrpMinor: paiseSchema,
   gstPercent: gstSlabSchema,
   taxInclusive: z.boolean(),
@@ -503,6 +505,8 @@ export const returnLineDtoSchema = z.object({
   quantity: z.number(),
   refundLineTotalMinor: paiseSchema,
   refundTaxMinor: paiseSchema,
+  /** Optional unit cost snapshot copied from the original SaleLine (omitted when original sale lacks a snapshot or caller lacks reports.read). */
+  unitCostSnapshotMinor: paiseSchema.optional(),
   restockable: z.boolean(),
   condition: returnConditionSchema,
 });

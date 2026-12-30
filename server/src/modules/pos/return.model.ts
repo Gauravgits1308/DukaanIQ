@@ -8,6 +8,16 @@ const returnLineSchema = new Schema(
     qtyMilli: { type: Number, required: true, min: 1 },
     refundLineTotalMinor: { type: Number, required: true, min: 0 },
     refundTaxMinor: { type: Number, required: true, min: 0, default: 0 },
+    // Optional Phase 21A copy of original SaleLine.unitCostSnapshotMinor (never recomputed from current Product cost).
+    unitCostSnapshotMinor: {
+      type: Number,
+      default: undefined,
+      validate: {
+        validator: (val: unknown) =>
+          val === undefined || (typeof val === 'number' && Number.isSafeInteger(val) && val >= 0),
+        message: 'unitCostSnapshotMinor must be a non-negative safe integer in paise.',
+      },
+    },
     restockable: { type: Boolean, required: true },
     condition: { type: String, enum: ['SELLABLE', 'DAMAGED'], required: true },
   },
@@ -52,6 +62,8 @@ const returnSchema = new Schema(
 
 returnSchema.index({ shopId: 1, returnNumber: 1 }, { unique: true });
 returnSchema.index({ shopId: 1, saleId: 1, createdAt: -1 });
+returnSchema.index({ shopId: 1, createdAt: -1 });
+returnSchema.index({ shopId: 1, processedByUserId: 1, createdAt: -1 });
 returnSchema.index({ shopId: 1, idempotencyKey: 1 }, { unique: true });
 
 // Returns are immutable audit records.

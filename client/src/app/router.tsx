@@ -52,6 +52,12 @@ import { SuppliersPage } from '../features/purchases/pages/SuppliersPage';
 import { BusinessSetupPage } from '../features/onboarding/pages/BusinessSetupPage';
 import { OnboardingCompletePage } from '../features/onboarding/pages/OnboardingCompletePage';
 import { ShopCreationPage } from '../features/onboarding/pages/ShopCreationPage';
+import { InvitationAcceptPage } from '../features/staff/pages/InvitationAcceptPage';
+import { StaffActivityPage } from '../features/staff/pages/StaffActivityPage';
+import { StaffDetailPage } from '../features/staff/pages/StaffDetailPage';
+import { StaffDirectoryPage } from '../features/staff/pages/StaffDirectoryPage';
+import { StaffInvitationsPage } from '../features/staff/pages/StaffInvitationsPage';
+import { TeamOverviewPage } from '../features/staff/pages/TeamOverviewPage';
 import { FoundationShowcasePage } from '../pages/FoundationShowcasePage';
 import { ModuleShellPage } from '../pages/ModuleShellPage';
 import { RedirectIfAuthenticated, RequireAuth, RequireShop } from './guards/RouteGuards';
@@ -92,6 +98,8 @@ export const router = createBrowserRouter([
       },
       { path: '/auth/forgot-password', element: <ForgotPasswordPage /> },
       { path: '/auth/reset-password', element: <ResetPasswordPage /> },
+      { path: '/invite', element: <InvitationAcceptPage /> },
+      { path: '/invite/:token', element: <InvitationAcceptPage /> },
       {
         path: '/onboarding/shop',
         element: (
@@ -175,7 +183,11 @@ export const router = createBrowserRouter([
         path: 'insights/*',
         element: <ModuleShellPage titleKey="analytics:title" icon="auto_awesome" />,
       },
-      { path: 'staff/*', element: <ModuleShellPage titleKey="staff:title" icon="badge" /> },
+      { path: 'staff', element: <TeamOverviewPage /> },
+      { path: 'staff/members', element: <StaffDirectoryPage /> },
+      { path: 'staff/invitations', element: <StaffInvitationsPage /> },
+      { path: 'staff/activity', element: <StaffActivityPage /> },
+      { path: 'staff/:membershipId', element: <StaffDetailPage /> },
       {
         path: 'plan/*',
         element: <ModuleShellPage titleKey="subscription:title" icon="workspace_premium" />,

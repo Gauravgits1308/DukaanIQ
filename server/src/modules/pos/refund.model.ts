@@ -39,6 +39,8 @@ const refundSchema = new Schema(
 refundSchema.index({ shopId: 1, refundReference: 1 }, { unique: true });
 refundSchema.index({ shopId: 1, idempotencyKey: 1 }, { unique: true });
 refundSchema.index({ shopId: 1, saleId: 1, processedAt: -1 });
+refundSchema.index({ shopId: 1, processedAt: -1 });
+refundSchema.index({ shopId: 1, processedByUserId: 1, processedAt: -1 });
 refundSchema.index({ shopId: 1, returnId: 1 });
 
 // Prevent hard deletion of financial refund records.

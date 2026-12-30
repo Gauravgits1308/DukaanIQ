@@ -54,6 +54,7 @@ paymentSchema.index(
   },
 );
 paymentSchema.index({ shopId: 1, paidAt: -1 });
+paymentSchema.index({ shopId: 1, recordedByUserId: 1, paidAt: -1 });
 paymentSchema.index({ shopId: 1, method: 1, status: 1, paidAt: -1 });
 
 // Prevent refunded amount exceeding payment amount on direct save.

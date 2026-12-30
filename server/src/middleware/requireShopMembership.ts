@@ -40,6 +40,16 @@ export async function requireShopMembership(
       throw new AppError('You do not have active access to this shop.', 403, 'MEMBERSHIP_REQUIRED');
     }
 
+    // Check suspension strictly after authentication and active membership verification
+    // so non-members cannot probe whether another tenant's shop is suspended.
+    if (shop.status === 'SUSPENDED') {
+      throw new AppError(
+        'This shop is currently suspended. Access to shop operations is disabled.',
+        403,
+        'SHOP_SUSPENDED',
+      );
+    }
+
     const role = membership.role as ShopRole;
     req.tenant = {
       shopId,

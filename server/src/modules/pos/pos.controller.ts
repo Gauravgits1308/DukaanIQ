@@ -179,11 +179,12 @@ export async function createReturnHandler(req: Request, res: Response): Promise<
 }
 
 export async function listReturnsHandler(req: Request, res: Response): Promise<void> {
-  const { shopId } = requireTenant(req);
+  const { shopId, role } = requireTenant(req);
   const result = await listReturns(shopId, {
     saleId: typeof req.query.saleId === 'string' ? req.query.saleId : undefined,
     page: req.query.page ? Number(req.query.page) : 1,
     limit: req.query.limit ? Number(req.query.limit) : 20,
+    actorRole: role,
   });
   res.status(200).json(result);
 }

@@ -33,11 +33,14 @@ export function AppShell({ panel, navItems }: AppShellProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { shopId } = useParams<{ shopId: string }>();
-  const { user, memberships, getMembershipForShop, logout } = useAuth();
+  const { user, memberships, getMembershipForShop, hasPermission, logout } = useAuth();
   const [collapsed, setCollapsed] = useState<boolean>(getInitialCollapsed);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const activeShopId = shopId ?? 'demo';
+  const visibleNavItems = navItems.filter(
+    (item) => !item.permission || hasPermission(activeShopId, item.permission),
+  );
   const activeMembership = getMembershipForShop(shopId);
   const activeShopName = activeMembership?.shop.name ?? t('common:navigation.shopNameSample');
   const activeShopLocation = activeMembership
@@ -72,12 +75,12 @@ export function AppShell({ panel, navItems }: AppShellProps) {
 
   const panelLabel =
     panel === 'owner' ? t('common:navigation.ownerPanel') : t('common:navigation.staffPanel');
-  const mobilePrimaryItems = navItems.slice(0, 4);
+  const mobilePrimaryItems = visibleNavItems.slice(0, 4);
   const posPath = panel === 'owner' ? `/app/${activeShopId}/pos` : `/staff/${activeShopId}/pos`;
 
   const renderSidebarLinks = (isCollapsed: boolean, onNavigate?: () => void) => (
     <nav aria-label={panelLabel} className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-      {navItems.map((item) => {
+      {visibleNavItems.map((item) => {
         const label = t(item.labelKey);
         const targetTo = resolveItemPath(item.to);
         const link = (

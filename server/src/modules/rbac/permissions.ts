@@ -103,3 +103,22 @@ export function getPermissionsForRole(role: ShopRole): Permission[] {
 export function roleHasPermission(role: ShopRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);
 }
+
+/**
+ * Centralized Phase 21C role-hierarchy helper for staff lifecycle mutations.
+ * - SHOP_OWNER may manage MANAGER and CASHIER (never SHOP_OWNER).
+ * - MANAGER may manage CASHIER only (never MANAGER or SHOP_OWNER).
+ * - CASHIER may not manage any staff role.
+ */
+export function canManageStaffRole(actorRole: ShopRole, targetRole: ShopRole): boolean {
+  if (targetRole === 'SHOP_OWNER') {
+    return false;
+  }
+  if (actorRole === 'SHOP_OWNER') {
+    return targetRole === 'MANAGER' || targetRole === 'CASHIER';
+  }
+  if (actorRole === 'MANAGER') {
+    return targetRole === 'CASHIER';
+  }
+  return false;
+}

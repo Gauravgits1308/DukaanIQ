@@ -207,6 +207,7 @@ function toSaleDto(
   cashierName: string,
   returnedQtyByLine: Map<string, number>,
   totalRefundedMinor: number,
+  includeCostSnapshot = false,
 ): SaleDto {
   const items = doc.items.map((line) => {
     const returnedMilli =
@@ -222,6 +223,9 @@ function toSaleDto(
       quantity: fromMilliUnits(line.qtyMilli),
       returnedQuantity: fromMilliUnits(returnedMilli),
       unitPriceMinor: line.unitPriceMinor,
+      ...(includeCostSnapshot && typeof line.unitCostSnapshotMinor === 'number'
+        ? { unitCostSnapshotMinor: line.unitCostSnapshotMinor }
+        : {}),
       mrpMinor: line.mrpMinor,
       gstPercent: line.gstPercent as GstSlab,
       taxInclusive: line.taxInclusive,
@@ -288,7 +292,11 @@ function toSaleDto(
   };
 }
 
-function toReturnDto(doc: ReturnDocument, processedByName: string): ReturnDto {
+function toReturnDto(
+  doc: ReturnDocument,
+  processedByName: string,
+  includeCostSnapshot = false,
+): ReturnDto {
   return {
     id: doc._id.toString(),
     shopId: doc.shopId.toString(),
@@ -302,6 +310,9 @@ function toReturnDto(doc: ReturnDocument, processedByName: string): ReturnDto {
       quantity: fromMilliUnits(item.qtyMilli),
       refundLineTotalMinor: item.refundLineTotalMinor,
       refundTaxMinor: item.refundTaxMinor,
+      ...(includeCostSnapshot && typeof item.unitCostSnapshotMinor === 'number'
+        ? { unitCostSnapshotMinor: item.unitCostSnapshotMinor }
+        : {}),
       restockable: item.restockable,
       condition: item.condition,
     })),
@@ -543,6 +554,7 @@ export async function previewCheckout(
 async function hydrateCheckoutResponse(
   shopId: string,
   sale: SaleDocument,
+  actorRole: ShopRole,
 ): Promise<CheckoutResponse> {
   const [invoice, payments, actor] = await Promise.all([
     InvoiceModel.findOne({ _id: sale.invoiceId, shopId }).lean(),
@@ -554,7 +566,7 @@ async function hydrateCheckoutResponse(
   }
   const actorName = actor?.name ?? 'User';
   return {
-    sale: toSaleDto(sale, actorName, new Map(), 0),
+    sale: toSaleDto(sale, actorName, new Map(), 0, roleHasPermission(actorRole, 'reports.read')),
     invoice: toInvoiceDto(invoice as InvoiceDocument),
     payments: payments.map((p) => toPaymentDto(p as PaymentDocument, actorName)),
   };
@@ -919,6 +931,18 @@ export async function checkoutSale(
             placeOfSupplyState: customerSnapshot.state ?? shop.state,
             items: bill.lines.map((line, idx) => {
               const source = calcItems[idx]!;
+              const unitCostSnapshotMinor = source.product.purchasePriceMinor;
+              if (
+                typeof unitCostSnapshotMinor !== 'number' ||
+                !Number.isSafeInteger(unitCostSnapshotMinor) ||
+                unitCostSnapshotMinor < 0
+              ) {
+                throw new AppError(
+                  `Invalid purchase cost configured for product ${source.product.sku}.`,
+                  409,
+                  'CONFLICT',
+                );
+              }
               return {
                 lineId: new mongoose.Types.ObjectId(),
                 productId: source.product._id,
@@ -930,6 +954,7 @@ export async function checkoutSale(
                 qtyMilli: line.qtyMilli,
                 returnedQtyMilli: 0,
                 unitPriceMinor: line.unitPriceMinor,
+                unitCostSnapshotMinor,
                 mrpMinor: source.product.mrpMinor,
                 gstPercent: line.gstPercent,
                 taxInclusive: line.taxInclusive,
@@ -1115,7 +1140,7 @@ export async function checkoutSale(
   }
 
   return {
-    result: await hydrateCheckoutResponse(shopId, txResult.sale),
+    result: await hydrateCheckoutResponse(shopId, txResult.sale, actorRole),
     replayed: txResult.replayed,
   };
 }
@@ -1385,6 +1410,8 @@ export async function listSales(
   ]);
   const cashierMap = new Map(cashiers.map((c) => [c._id.toString(), c.name]));
 
+  const includeCostSnapshot = roleHasPermission(actorRole, 'reports.read');
+
   return {
     items: sales.map((s) =>
       toSaleDto(
@@ -1392,6 +1419,7 @@ export async function listSales(
         cashierMap.get(s.cashierUserId.toString()) ?? 'User',
         agg.returnedBySale.get(s._id.toString()) ?? new Map(),
         agg.refundedBySale.get(s._id.toString()) ?? 0,
+        includeCostSnapshot,
       ),
     ),
     page,
@@ -1447,12 +1475,15 @@ export async function getSaleDetails(
     refundedByPayment.set(key, (refundedByPayment.get(key) ?? 0) + ref.amountMinor);
   }
 
+  const includeCostSnapshot = roleHasPermission(actorRole, 'reports.read');
+
   return {
     sale: toSaleDto(
       sale as SaleDocument,
       userMap.get(sale.cashierUserId.toString()) ?? 'User',
       agg.returnedBySale.get(sale._id.toString()) ?? new Map(),
       agg.refundedBySale.get(sale._id.toString()) ?? 0,
+      includeCostSnapshot,
     ),
     invoice: invoice ? toInvoiceDto(invoice as InvoiceDocument) : null,
     payments: payments.map((p) =>
@@ -1463,7 +1494,11 @@ export async function getSaleDetails(
       ),
     ),
     returns: agg.returns.map((r) =>
-      toReturnDto(r as ReturnDocument, userMap.get(r.processedByUserId.toString()) ?? 'User'),
+      toReturnDto(
+        r as ReturnDocument,
+        userMap.get(r.processedByUserId.toString()) ?? 'User',
+        includeCostSnapshot,
+      ),
     ),
     refunds: agg.refunds.map((r) =>
       toRefundDto(r as RefundDocument, userMap.get(r.processedByUserId.toString()) ?? 'User'),
@@ -1696,6 +1731,9 @@ export async function createReturn(
           qtyMilli,
           refundLineTotalMinor,
           refundTaxMinor,
+          ...(typeof saleLine.unitCostSnapshotMinor === 'number'
+            ? { unitCostSnapshotMinor: saleLine.unitCostSnapshotMinor }
+            : {}),
           restockable: reqItem.restockable,
           condition: reqItem.condition,
         };
@@ -2041,9 +2079,10 @@ export async function createReturn(
   const actorName = actor?.name ?? 'User';
   const refundDtos = txResult.refDocs.map((d) => toRefundDto(d, actorName));
   const primary = pickPrimaryRefund(txResult.refDocs);
+  const includeCostSnapshot = roleHasPermission(actorRole, 'reports.read');
   return {
     replayed: txResult.replayed,
-    returnRecord: toReturnDto(txResult.retDoc, actorName),
+    returnRecord: toReturnDto(txResult.retDoc, actorName, includeCostSnapshot),
     refundRecord: primary ? toRefundDto(primary, actorName) : null,
     refunds: refundDtos,
   };
@@ -2332,7 +2371,7 @@ export async function createRefund(
 
 export async function listReturns(
   shopId: string,
-  options: { saleId?: string; page?: number; limit?: number },
+  options: { saleId?: string; page?: number; limit?: number; actorRole?: ShopRole },
 ): Promise<PaginatedReturnsResponse> {
   const page = Math.max(1, options.page ?? 1);
   const limit = Math.min(100, Math.max(1, options.limit ?? 20));
@@ -2350,10 +2389,17 @@ export async function listReturns(
   const actorIds = [...new Set(returns.map((r) => r.processedByUserId.toString()))];
   const actors = await UserModel.find({ _id: { $in: actorIds } }).lean();
   const actorMap = new Map(actors.map((a) => [a._id.toString(), a.name]));
+  const includeCostSnapshot = options.actorRole
+    ? roleHasPermission(options.actorRole, 'reports.read')
+    : false;
 
   return {
     items: returns.map((r) =>
-      toReturnDto(r as ReturnDocument, actorMap.get(r.processedByUserId.toString()) ?? 'User'),
+      toReturnDto(
+        r as ReturnDocument,
+        actorMap.get(r.processedByUserId.toString()) ?? 'User',
+        includeCostSnapshot,
+      ),
     ),
     page,
     limit,
@@ -2389,8 +2435,15 @@ export async function listPayments(
     ).lean(),
     RefundModel.find(
       actorRole === 'CASHIER'
-        ? { shopId, processedByUserId: actorUserId, status: { $ne: 'FAILED' } }
-        : { shopId, status: { $ne: 'FAILED' } },
+        ? {
+            shopId,
+            processedByUserId: actorUserId,
+            status: { $in: ['SUCCEEDED', 'RECORDED_MANUAL', 'APPLIED_TO_KHATA'] },
+          }
+        : {
+            shopId,
+            status: { $in: ['SUCCEEDED', 'RECORDED_MANUAL', 'APPLIED_TO_KHATA'] },
+          },
     ).lean(),
   ]);
 
@@ -2405,7 +2458,15 @@ export async function listPayments(
       pendingBig += BigInt(p.amountMinor);
       continue;
     }
-    if (p.status === 'FAILED' || p.status === 'CANCELLED') continue;
+    if (
+      p.status !== 'SUCCEEDED' &&
+      p.status !== 'RECORDED_MANUAL' &&
+      p.status !== 'RECORDED_CREDIT' &&
+      p.status !== 'PARTIALLY_REFUNDED' &&
+      p.status !== 'REFUNDED'
+    ) {
+      continue;
+    }
     const amt = BigInt(p.amountMinor);
     if (p.method === 'CASH') cashBig += amt;
     if (p.method === 'UPI') upiBig += amt;
@@ -2419,10 +2480,20 @@ export async function listPayments(
   for (const r of allRefunds) {
     const amt = BigInt(r.amountMinor);
     if (r.method === 'KHATA_ADJUSTMENT') {
-      khataAdjustmentsBig += amt;
+      if (r.status === 'APPLIED_TO_KHATA') {
+        khataAdjustmentsBig += amt;
+      }
     } else if (r.method === 'CUSTOMER_ADVANCE') {
-      customerAdvancesBig += amt;
-    } else {
+      if (r.status === 'APPLIED_TO_KHATA') {
+        customerAdvancesBig += amt;
+      }
+    } else if (
+      (r.method === 'CASH' ||
+        r.method === 'UPI_MANUAL' ||
+        r.method === 'CARD_MANUAL' ||
+        r.method === 'PROVIDER_REFUND') &&
+      (r.status === 'SUCCEEDED' || r.status === 'RECORDED_MANUAL')
+    ) {
       refundPayoutsBig += amt;
     }
   }

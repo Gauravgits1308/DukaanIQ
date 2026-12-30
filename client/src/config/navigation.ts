@@ -1,3 +1,5 @@
+import type { Permission } from '@dukaaniq/contracts';
+
 export interface NavItemConfig {
   id: string;
   to: string;
@@ -5,6 +7,7 @@ export interface NavItemConfig {
   labelKey: string;
   badgeKey?: string;
   end?: boolean;
+  permission?: Permission;
 }
 
 export const OWNER_NAV_ITEMS: NavItemConfig[] = [
@@ -41,7 +44,13 @@ export const OWNER_NAV_ITEMS: NavItemConfig[] = [
     icon: 'auto_awesome',
     labelKey: 'analytics:navLabel',
   },
-  { id: 'staff', to: '/app/demo/staff', icon: 'badge', labelKey: 'staff:navLabel' },
+  {
+    id: 'staff',
+    to: '/app/demo/staff',
+    icon: 'badge',
+    labelKey: 'staff:navLabel',
+    permission: 'staff.read',
+  },
   {
     id: 'subscription',
     to: '/app/demo/plan',

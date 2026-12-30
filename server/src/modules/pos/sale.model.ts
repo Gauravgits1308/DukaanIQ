@@ -22,6 +22,17 @@ const saleLineSchema = new Schema(
     qtyMilli: { type: Number, required: true, min: 1 },
     returnedQtyMilli: { type: Number, required: true, min: 0, default: 0 },
     unitPriceMinor: { type: Number, required: true, min: 0 },
+    // Additive Phase 21A snapshot of authoritative Product.purchasePriceMinor at sale time.
+    // Optional (undefined) for backward compatibility with historical pre-21A sales; missing != 0.
+    unitCostSnapshotMinor: {
+      type: Number,
+      default: undefined,
+      validate: {
+        validator: (val: unknown) =>
+          val === undefined || (typeof val === 'number' && Number.isSafeInteger(val) && val >= 0),
+        message: 'unitCostSnapshotMinor must be a non-negative safe integer in paise.',
+      },
+    },
     mrpMinor: { type: Number, required: true, min: 0 },
     gstPercent: { type: Number, enum: [0, 5, 12, 18, 28], required: true },
     taxInclusive: { type: Boolean, required: true },
@@ -134,6 +145,7 @@ export type SaleLineSubdoc = {
   qtyMilli: number;
   returnedQtyMilli: number;
   unitPriceMinor: number;
+  unitCostSnapshotMinor?: number;
   mrpMinor: number;
   gstPercent: number;
   taxInclusive: boolean;
