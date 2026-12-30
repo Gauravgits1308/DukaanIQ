@@ -9,6 +9,20 @@ import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { ResetPasswordPage } from '../features/auth/pages/ResetPasswordPage';
 import { VerifyPage } from '../features/auth/pages/VerifyPage';
 import { WelcomePage } from '../features/auth/pages/WelcomePage';
+import { CustomerCreditSettingsPage } from '../features/customers/pages/CustomerCreditSettingsPage';
+import { CustomerFormPage } from '../features/customers/pages/CustomerFormPage';
+import { CustomerInsightsPage } from '../features/customers/pages/CustomerInsightsPage';
+import { CustomerLedgerPage } from '../features/customers/pages/CustomerLedgerPage';
+import { CustomerProfilePage } from '../features/customers/pages/CustomerProfilePage';
+import { CustomerRemindersPage } from '../features/customers/pages/CustomerRemindersPage';
+import { CustomersListPage } from '../features/customers/pages/CustomersListPage';
+import { CustomerStatementPage } from '../features/customers/pages/CustomerStatementPage';
+import { KhataOverviewPage } from '../features/customers/pages/KhataOverviewPage';
+import { OpeningJamaPage } from '../features/customers/pages/OpeningJamaPage';
+import { PaymentCollectionPage } from '../features/customers/pages/PaymentCollectionPage';
+import { ReceivableAgingPage } from '../features/customers/pages/ReceivableAgingPage';
+import { RecordUdhaarPage } from '../features/customers/pages/RecordUdhaarPage';
+import { ShopCreditPolicyPage } from '../features/customers/pages/ShopCreditPolicyPage';
 import { CategoriesUnitsPage } from '../features/inventory/pages/CategoriesUnitsPage';
 import { InventoryOverviewPage } from '../features/inventory/pages/InventoryOverviewPage';
 import { LowStockPage } from '../features/inventory/pages/LowStockPage';
@@ -142,10 +156,21 @@ export const router = createBrowserRouter([
       { path: 'purchases/payments', element: <SupplierPaymentsPage /> },
       { path: 'purchases/returns', element: <PurchaseReturnsPage /> },
       { path: 'purchases/history', element: <PurchaseHistoryPage /> },
-      {
-        path: 'customers/*',
-        element: <ModuleShellPage titleKey="customers:title" icon="groups" />,
-      },
+      { path: 'customers', element: <CustomersListPage /> },
+      { path: 'customers/khata-overview', element: <KhataOverviewPage /> },
+      { path: 'customers/aging', element: <ReceivableAgingPage /> },
+      { path: 'customers/insights', element: <CustomerInsightsPage /> },
+      { path: 'customers/reminders', element: <CustomerRemindersPage /> },
+      { path: 'customers/new', element: <CustomerFormPage /> },
+      { path: 'customers/policy', element: <ShopCreditPolicyPage /> },
+      { path: 'customers/record-credit', element: <RecordUdhaarPage /> },
+      { path: 'customers/collect', element: <PaymentCollectionPage /> },
+      { path: 'customers/opening-jama', element: <OpeningJamaPage /> },
+      { path: 'customers/:customerId', element: <CustomerProfilePage /> },
+      { path: 'customers/:customerId/edit', element: <CustomerFormPage /> },
+      { path: 'customers/:customerId/credit', element: <CustomerCreditSettingsPage /> },
+      { path: 'customers/:customerId/ledger', element: <CustomerLedgerPage /> },
+      { path: 'customers/:customerId/statement', element: <CustomerStatementPage /> },
       {
         path: 'insights/*',
         element: <ModuleShellPage titleKey="analytics:title" icon="auto_awesome" />,
@@ -191,10 +216,21 @@ export const router = createBrowserRouter([
       { path: 'inventory/adjustments', element: <StockAdjustmentPage /> },
       { path: 'inventory/movements', element: <StockMovementHistoryPage /> },
       { path: 'inventory/low-stock', element: <LowStockPage /> },
-      {
-        path: 'customers/*',
-        element: <ModuleShellPage titleKey="customers:title" icon="groups" />,
-      },
+      { path: 'customers', element: <CustomersListPage /> },
+      { path: 'customers/khata-overview', element: <KhataOverviewPage /> },
+      { path: 'customers/aging', element: <ReceivableAgingPage /> },
+      { path: 'customers/insights', element: <CustomerInsightsPage /> },
+      { path: 'customers/reminders', element: <CustomerRemindersPage /> },
+      { path: 'customers/new', element: <CustomerFormPage /> },
+      { path: 'customers/policy', element: <ShopCreditPolicyPage /> },
+      { path: 'customers/record-credit', element: <RecordUdhaarPage /> },
+      { path: 'customers/collect', element: <PaymentCollectionPage /> },
+      { path: 'customers/opening-jama', element: <OpeningJamaPage /> },
+      { path: 'customers/:customerId', element: <CustomerProfilePage /> },
+      { path: 'customers/:customerId/edit', element: <CustomerFormPage /> },
+      { path: 'customers/:customerId/credit', element: <CustomerCreditSettingsPage /> },
+      { path: 'customers/:customerId/ledger', element: <CustomerLedgerPage /> },
+      { path: 'customers/:customerId/statement', element: <CustomerStatementPage /> },
       { path: 'purchases', element: <PurchaseOverviewPage /> },
       { path: 'purchases/suppliers', element: <SuppliersPage /> },
       { path: 'purchases/suppliers/:supplierId/ledger', element: <SupplierLedgerPage /> },

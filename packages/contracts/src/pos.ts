@@ -54,12 +54,13 @@ export type DiscountInput = z.infer<typeof discountInputSchema>;
 export const paymentMethodSchema = z.enum(['CASH', 'UPI', 'CARD', 'CREDIT']);
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 
-export const paymentSummaryModeSchema = z.enum(['CASH', 'UPI', 'CARD', 'SPLIT']);
+export const paymentSummaryModeSchema = z.enum(['CASH', 'UPI', 'CARD', 'CREDIT', 'SPLIT']);
 export type PaymentSummaryMode = z.infer<typeof paymentSummaryModeSchema>;
 
 export const paymentVerificationSourceSchema = z.enum([
   'CASH_COUNTER',
   'MANUAL_ENTRY',
+  'CREDIT_ACCOUNT',
   'PROVIDER_WEBHOOK',
 ]);
 export type PaymentVerificationSource = z.infer<typeof paymentVerificationSourceSchema>;
@@ -69,6 +70,7 @@ export const paymentStatusSchema = z.enum([
   'PENDING',
   'SUCCEEDED',
   'RECORDED_MANUAL',
+  'RECORDED_CREDIT',
   'FAILED',
   'CANCELLED',
   'PARTIALLY_REFUNDED',
@@ -112,10 +114,23 @@ export type ReturnReasonCode = z.infer<typeof returnReasonCodeSchema>;
 export const returnConditionSchema = z.enum(['SELLABLE', 'DAMAGED']);
 export type ReturnCondition = z.infer<typeof returnConditionSchema>;
 
-export const refundMethodSchema = z.enum(['CASH', 'UPI_MANUAL', 'CARD_MANUAL', 'PROVIDER_REFUND']);
+export const refundMethodSchema = z.enum([
+  'CASH',
+  'UPI_MANUAL',
+  'CARD_MANUAL',
+  'PROVIDER_REFUND',
+  'KHATA_ADJUSTMENT',
+  'CUSTOMER_ADVANCE',
+]);
 export type RefundMethod = z.infer<typeof refundMethodSchema>;
 
-export const refundStatusSchema = z.enum(['INITIATED', 'SUCCEEDED', 'RECORDED_MANUAL', 'FAILED']);
+export const refundStatusSchema = z.enum([
+  'INITIATED',
+  'SUCCEEDED',
+  'RECORDED_MANUAL',
+  'APPLIED_TO_KHATA',
+  'FAILED',
+]);
 export type RefundStatus = z.infer<typeof refundStatusSchema>;
 
 // --- Customer snapshot for walk-in or future Customers & Khata ---
@@ -201,6 +216,7 @@ export const checkoutRequestSchema = checkoutPreviewRequestSchema.extend({
     .min(1, 'At least one payment tender is required.')
     .max(4),
   strictPriceCheck: z.boolean().optional().default(true),
+  creditOverrideReason: z.string().trim().min(3).max(300).optional(),
   notes: z.string().trim().max(300).optional(),
   idempotencyKey: idempotencyKeySchema,
 });
@@ -311,6 +327,7 @@ export const createReturnRequestSchema = z.object({
   notes: z.string().trim().max(300).optional(),
   refundMethod: refundMethodSchema.optional(),
   refundReference: optionalPaymentReferenceSchema,
+  excessRefundSettlement: z.enum(['ORIGINAL_METHOD', 'CUSTOMER_ADVANCE']).optional(),
   idempotencyKey: idempotencyKeySchema,
 });
 export type CreateReturnRequest = z.infer<typeof createReturnRequestSchema>;
@@ -524,12 +541,23 @@ export const refundDtoSchema = z.object({
 export type RefundDto = z.infer<typeof refundDtoSchema>;
 
 export const paymentLedgerSummarySchema = z.object({
+  /** Combined recorded sale tender total (collectedMinor + creditMinor). */
   totalSalesMinor: paiseSchema,
+  /** Actual immediate money collected only (CASH + UPI + CARD; excludes CREDIT). */
+  collectedMinor: paiseSchema,
   cashMinor: paiseSchema,
   upiMinor: paiseSchema,
   cardMinor: paiseSchema,
+  /** Credit extended through Udhaar (CREDIT / CREDIT_ACCOUNT / RECORDED_CREDIT). */
   creditMinor: paiseSchema,
+  /** Total across all non-FAILED refund records (payouts + Khata adjustments + customer advances). */
   refundsMinor: paiseSchema,
+  /** Actual money refunded via CASH / UPI_MANUAL / CARD_MANUAL / PROVIDER_REFUND. */
+  refundPayoutsMinor: paiseSchema,
+  /** Non-cash Khata receivable reductions (KHATA_ADJUSTMENT). */
+  khataAdjustmentsMinor: paiseSchema,
+  /** Non-cash customer advance pools created from excess returns (CUSTOMER_ADVANCE). */
+  customerAdvancesMinor: paiseSchema,
   pendingMinor: paiseSchema,
 });
 export type PaymentLedgerSummaryDto = z.infer<typeof paymentLedgerSummarySchema>;

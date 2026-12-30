@@ -3,17 +3,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 import type { Locale } from '../../../config/env';
-import type { RefundMethod, ReturnCondition, ReturnReasonCode } from '@dukaaniq/contracts';
+import type {
+  RefundDto,
+  RefundMethod,
+  ReturnCondition,
+  ReturnReasonCode,
+} from '@dukaaniq/contracts';
 import { Alert } from '../../../components/feedback/Alert';
 import { EmptyState } from '../../../components/feedback/EmptyState';
 import { Toast } from '../../../components/feedback/Toast';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardHeader, CardTitle } from '../../../components/ui/Card';
+import { Checkbox } from '../../../components/ui/Checkbox';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { useAuth } from '../../auth/context/authContext';
-import { formatIndianNumber, formatInrFromPaise } from '../../../lib/format';
+import { formatIndianNumber } from '../../../lib/format';
+import { formatPaiseToRupees } from '../../../lib/money';
 import {
   createReturnApi,
   generateIdempotencyKey,
@@ -25,6 +32,25 @@ import { PosSubNav } from '../components/PosSubNav';
 interface ReturnDraftLine {
   qty: string;
   condition: ReturnCondition;
+}
+
+type ExcessSettlementMode = 'ORIGINAL_METHOD' | 'CUSTOMER_ADVANCE';
+
+function refundMethodLabelKey(method: RefundMethod): string {
+  switch (method) {
+    case 'KHATA_ADJUSTMENT':
+      return 'returns.settlementKhata';
+    case 'CUSTOMER_ADVANCE':
+      return 'returns.settlementAdvance';
+    case 'UPI_MANUAL':
+      return 'returns.settlementUpiManual';
+    case 'CARD_MANUAL':
+      return 'returns.settlementCardManual';
+    case 'PROVIDER_REFUND':
+      return 'returns.settlementProvider';
+    default:
+      return 'methods.CASH';
+  }
 }
 
 export function ReturnsRefundsPage() {
@@ -41,11 +67,15 @@ export function ReturnsRefundsPage() {
   const [draft, setDraft] = useState<Record<string, ReturnDraftLine>>({});
   const [reasonCode, setReasonCode] = useState<ReturnReasonCode>('CUSTOMER_RETURN');
   const [refundMethod, setRefundMethod] = useState<RefundMethod>('CASH');
+  const [excessSettlement, setExcessSettlement] = useState<ExcessSettlementMode>('ORIGINAL_METHOD');
   const [refundRef, setRefundRef] = useState('');
   const [notes, setNotes] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [confirmedRefunds, setConfirmedRefunds] = useState<RefundDto[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const pendingKeyRef = useRef<string | null>(null);
+  const submitLockRef = useRef(false);
 
   const salesQuery = useQuery({
     queryKey: ['pos', shopId, 'sales', 'return-picker'],
@@ -61,10 +91,21 @@ export function ReturnsRefundsPage() {
 
   useEffect(() => {
     setDraft({});
+    setConfirmed(false);
+    setConfirmedRefunds([]);
+    setExcessSettlement('ORIGINAL_METHOD');
     pendingKeyRef.current = null;
   }, [selectedSaleId]);
 
   const sale = detailQuery.data?.sale;
+  const salePayments = detailQuery.data?.payments ?? [];
+  const isCreditOrSplitSale = Boolean(
+    sale &&
+    (sale.paymentSummary === 'CREDIT' ||
+      sale.paymentSummary === 'SPLIT' ||
+      salePayments.some((p) => p.method === 'CREDIT')),
+  );
+
   const lineEntries = (sale?.items ?? []).map((item) => {
     const returnable = Math.max(0, item.quantity - item.returnedQuantity);
     const d = draft[item.lineId] ?? { qty: '0', condition: 'SELLABLE' as ReturnCondition };
@@ -73,16 +114,31 @@ export function ReturnsRefundsPage() {
   });
 
   const selectedLines = lineEntries.filter((l) => l.qtyNum > 0);
-  const estimatedRefundMinor = selectedLines.reduce((acc, l) => {
+  // Display-only preview using integer milli-unit arithmetic (server remains authoritative).
+  const estimatedReturnMinorBig = selectedLines.reduce((acc, l) => {
     if (l.item.quantity <= 0) return acc;
-    return acc + Math.round((l.item.lineTotalMinor * l.qtyNum) / l.item.quantity);
-  }, 0);
+    const retMilli = BigInt(Math.round(l.qtyNum * 1000));
+    const soldMilli = BigInt(Math.round(l.item.quantity * 1000));
+    if (soldMilli <= 0n) return acc;
+    return acc + (BigInt(l.item.lineTotalMinor) * retMilli) / soldMilli;
+  }, 0n);
+  const estimatedRefundMinor = Number(estimatedReturnMinorBig);
 
   const submitMutation = useMutation({
     mutationFn: () => {
       if (!pendingKeyRef.current) {
         pendingKeyRef.current = generateIdempotencyKey('ret');
       }
+      const effectiveMethod: RefundMethod | undefined = isCreditOrSplitSale
+        ? canRefund
+          ? excessSettlement === 'CUSTOMER_ADVANCE'
+            ? 'CUSTOMER_ADVANCE'
+            : refundMethod
+          : 'KHATA_ADJUSTMENT'
+        : canRefund
+          ? refundMethod
+          : undefined;
+
       return createReturnApi(
         shopId,
         selectedSaleId,
@@ -95,17 +151,26 @@ export function ReturnsRefundsPage() {
           })),
           reasonCode,
           notes: notes.trim() || undefined,
-          refundMethod: canRefund ? refundMethod : undefined,
-          refundReference: canRefund ? refundRef.trim() || undefined : undefined,
+          refundMethod: effectiveMethod,
+          refundReference:
+            canRefund &&
+            effectiveMethod !== 'KHATA_ADJUSTMENT' &&
+            effectiveMethod !== 'CUSTOMER_ADVANCE'
+              ? refundRef.trim() || undefined
+              : undefined,
+          excessRefundSettlement: isCreditOrSplitSale && canRefund ? excessSettlement : undefined,
         },
         pendingKeyRef.current,
       );
     },
     onSuccess: (res) => {
+      submitLockRef.current = false;
       pendingKeyRef.current = null;
       setDraft({});
       setNotes('');
       setRefundRef('');
+      setConfirmed(false);
+      setConfirmedRefunds(res.refunds ?? (res.refundRecord ? [res.refundRecord] : []));
       setErrorMsg(null);
       setToast(
         t('messages.returnCreated', {
@@ -114,8 +179,14 @@ export function ReturnsRefundsPage() {
       );
       void queryClient.invalidateQueries({ queryKey: ['pos', shopId] });
       void queryClient.invalidateQueries({ queryKey: ['inventory', shopId] });
+      if (isCreditOrSplitSale) {
+        void queryClient.invalidateQueries({ queryKey: ['customers', shopId] });
+      }
     },
-    onError: (err) => setErrorMsg(err instanceof Error ? err.message : t('errors.saveFailed')),
+    onError: (err) => {
+      submitLockRef.current = false;
+      setErrorMsg(err instanceof Error ? err.message : t('errors.saveFailed'));
+    },
   });
 
   return (
@@ -132,6 +203,37 @@ export function ReturnsRefundsPage() {
       {!canReturn && <Alert variant="warning">{t('returns.noPermission')}</Alert>}
       {errorMsg && <Alert variant="error">{errorMsg}</Alert>}
 
+      {confirmedRefunds.length > 0 && (
+        <Card className="space-y-2 border-primary/40 bg-primary-container/20">
+          <h2 className="text-sm font-semibold text-on-surface">
+            {t('returns.confirmedSettlementsTitle')}
+          </h2>
+          <ul className="divide-y divide-outline-variant text-xs">
+            {confirmedRefunds.map((ref) => (
+              <li key={ref.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge
+                    variant={
+                      ref.method === 'KHATA_ADJUSTMENT'
+                        ? 'warning'
+                        : ref.method === 'CUSTOMER_ADVANCE'
+                          ? 'primary'
+                          : 'outline'
+                    }
+                  >
+                    {t(refundMethodLabelKey(ref.method))}
+                  </Badge>
+                  <span className="font-mono text-on-surface-variant">{ref.refundReference}</span>
+                </div>
+                <span className="font-mono text-sm font-semibold tabular-nums text-on-surface">
+                  {formatPaiseToRupees(ref.amountMinor, locale)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card className="space-y-3">
         <Select
           label={t('returns.step1SelectSale')}
@@ -143,10 +245,23 @@ export function ReturnsRefundsPage() {
               .filter((s) => s.status !== 'VOIDED')
               .map((s) => ({
                 value: s.id,
-                label: `${s.invoiceNumber} • ${s.customerSnapshot.name} • ${formatInrFromPaise(s.grandTotalMinor, locale)}`,
+                label: `${s.invoiceNumber} • ${s.customerSnapshot.name} • ${formatPaiseToRupees(s.grandTotalMinor, locale)}`,
               })),
           ]}
         />
+
+        {sale && salePayments.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-outline-variant pt-3 text-xs">
+            <span className="font-medium text-on-surface-variant">
+              {t('returns.originalPayments')}:
+            </span>
+            {salePayments.map((p) => (
+              <Badge key={p.id} variant={p.method === 'CREDIT' ? 'warning' : 'outline'}>
+                {t(`methods.${p.method}`)}: {formatPaiseToRupees(p.amountMinor, locale)}
+              </Badge>
+            ))}
+          </div>
+        )}
       </Card>
 
       {!sale ? (
@@ -167,6 +282,7 @@ export function ReturnsRefundsPage() {
                     }
                   }
                   setDraft(next);
+                  pendingKeyRef.current = null;
                 }}
               >
                 {t('actions.selectFullReturn')}
@@ -192,15 +308,16 @@ export function ReturnsRefundsPage() {
                       aria-label={`${t('returns.condition')} ${item.name}`}
                       value={condition}
                       disabled={returnable === 0}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        pendingKeyRef.current = null;
                         setDraft((prev) => ({
                           ...prev,
                           [item.lineId]: {
                             qty: prev[item.lineId]?.qty ?? String(qtyNum),
                             condition: e.target.value as ReturnCondition,
                           },
-                        }))
-                      }
+                        }));
+                      }}
                       options={[
                         { value: 'SELLABLE', label: t('returns.sellableRestock') },
                         { value: 'DAMAGED', label: t('returns.damagedNoRestock') },
@@ -264,36 +381,77 @@ export function ReturnsRefundsPage() {
               <div className="flex justify-between">
                 <dt className="text-on-surface-variant">{t('returns.estimatedRefund')}</dt>
                 <dd className="font-mono text-base font-bold tabular-nums text-error">
-                  {formatInrFromPaise(estimatedRefundMinor, locale)}
+                  {formatPaiseToRupees(estimatedRefundMinor, locale)}
                 </dd>
               </div>
+              <p className="text-[11px] text-on-surface-variant">
+                {t('returns.serverAuthoritativeNote')}
+              </p>
             </dl>
+
+            {isCreditOrSplitSale && (
+              <Alert variant="info">{t('returns.khataPriorityNotice')}</Alert>
+            )}
 
             {selectedLines.some((l) => l.condition === 'DAMAGED') && (
               <Alert variant="warning">{t('returns.damagedWarning')}</Alert>
             )}
 
+            {isCreditOrSplitSale && !canRefund && (
+              <Alert variant="warning">{t('returns.khataOnlyPermissionNotice')}</Alert>
+            )}
+
             {canRefund && (
               <div className="space-y-3 border-t border-outline-variant pt-3">
-                <Select
-                  label={t('returns.refundMethod')}
-                  value={refundMethod}
-                  onChange={(e) => setRefundMethod(e.target.value as RefundMethod)}
-                  options={[
-                    { value: 'CASH', label: t('methods.CASH') },
-                    { value: 'UPI_MANUAL', label: `${t('methods.UPI')} (Manual)` },
-                    { value: 'CARD_MANUAL', label: `${t('methods.CARD')} (Manual)` },
-                  ]}
-                />
-                {refundMethod !== 'CASH' && (
-                  <Input
-                    label={t('payment.upiRefOptional')}
-                    value={refundRef}
-                    onChange={(e) => setRefundRef(e.target.value)}
-                    monospace
+                {isCreditOrSplitSale && (
+                  <Select
+                    label={t('returns.excessSettlementLabel')}
+                    value={excessSettlement}
+                    onChange={(e) => {
+                      setExcessSettlement(e.target.value as ExcessSettlementMode);
+                      pendingKeyRef.current = null;
+                    }}
+                    options={[
+                      { value: 'ORIGINAL_METHOD', label: t('returns.excessOriginalMethod') },
+                      { value: 'CUSTOMER_ADVANCE', label: t('returns.excessCustomerAdvance') },
+                    ]}
                   />
                 )}
+
+                {(!isCreditOrSplitSale || excessSettlement === 'ORIGINAL_METHOD') && (
+                  <>
+                    <Select
+                      label={t('returns.refundMethod')}
+                      value={refundMethod}
+                      onChange={(e) => {
+                        setRefundMethod(e.target.value as RefundMethod);
+                        pendingKeyRef.current = null;
+                      }}
+                      options={[
+                        { value: 'CASH', label: t('methods.CASH') },
+                        { value: 'UPI_MANUAL', label: `${t('methods.UPI')} (Manual)` },
+                        { value: 'CARD_MANUAL', label: `${t('methods.CARD')} (Manual)` },
+                      ]}
+                    />
+                    {refundMethod !== 'CASH' && (
+                      <Input
+                        label={t('payment.upiRefOptional')}
+                        value={refundRef}
+                        onChange={(e) => setRefundRef(e.target.value)}
+                        monospace
+                      />
+                    )}
+                  </>
+                )}
               </div>
+            )}
+
+            {isCreditOrSplitSale && (
+              <Checkbox
+                label={t('returns.confirmSettlementCheckbox')}
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
             )}
 
             <Button
@@ -302,8 +460,11 @@ export function ReturnsRefundsPage() {
               leftIcon="assignment_return"
               className="w-full"
               loading={submitMutation.isPending}
-              disabled={!canReturn || selectedLines.length === 0}
+              disabled={
+                !canReturn || selectedLines.length === 0 || (isCreditOrSplitSale && !confirmed)
+              }
               onClick={() => {
+                if (submitLockRef.current || submitMutation.isPending) return;
                 setErrorMsg(null);
                 for (const l of selectedLines) {
                   if (l.qtyNum > l.returnable) {
@@ -311,6 +472,7 @@ export function ReturnsRefundsPage() {
                     return;
                   }
                 }
+                submitLockRef.current = true;
                 submitMutation.mutate();
               }}
             >

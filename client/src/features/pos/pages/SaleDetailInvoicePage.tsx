@@ -35,6 +35,19 @@ export function SaleDetailInvoicePage() {
   const data = query.data;
   const sale = data?.sale;
   const invoice = data?.invoice;
+  const immediatePaidMinor = (data?.payments ?? [])
+    .filter((p) => p.method !== 'CREDIT' && p.status === 'SUCCEEDED')
+    .reduce((sum, p) => sum + p.amountMinor, 0);
+  const creditMinor = (data?.payments ?? [])
+    .filter((p) => p.method === 'CREDIT' && p.status !== 'FAILED')
+    .reduce((sum, p) => sum + p.amountMinor, 0);
+  const showPaymentSplitBreakdown = sale !== undefined && creditMinor > 0;
+  const successBannerKey =
+    creditMinor > 0 && immediatePaidMinor === 0
+      ? 'invoice.creditSuccessBanner'
+      : creditMinor > 0 && immediatePaidMinor > 0
+        ? 'invoice.partialSuccessBanner'
+        : 'invoice.successBanner';
 
   const whatsappText = sale
     ? encodeURIComponent(
@@ -78,7 +91,7 @@ export function SaleDetailInvoicePage() {
                 <Icon name="check_circle" size="md" />
                 <div>
                   <p className="text-sm font-semibold">
-                    {isReplayed ? t('invoice.replayedBanner') : t('invoice.successBanner')}
+                    {isReplayed ? t('invoice.replayedBanner') : t(successBannerKey)}
                   </p>
                   <p className="text-xs opacity-90">
                     {invoice.invoiceNumber} • {formatInrFromPaise(sale.grandTotalMinor, locale)} •{' '}
@@ -101,7 +114,7 @@ export function SaleDetailInvoicePage() {
             <a
               href={`https://wa.me/${sale.customerSnapshot.phone ? `91${sale.customerSnapshot.phone}` : ''}?text=${whatsappText}`}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               <Button variant="secondary" size="sm" leftIcon="share">
                 {t('actions.shareWhatsapp')}
@@ -274,12 +287,28 @@ export function SaleDetailInvoicePage() {
                 )}
                 <div className="flex items-baseline justify-between border-t border-outline-variant pt-2">
                   <dt className="text-sm font-semibold text-on-surface">
-                    {t('invoice.totalPaid')}
+                    {t('invoice.grandTotal')}
                   </dt>
                   <dd className="font-mono text-xl font-bold tabular-nums text-primary">
                     {formatInrFromPaise(sale.grandTotalMinor, locale)}
                   </dd>
                 </div>
+                {showPaymentSplitBreakdown && (
+                  <>
+                    <div className="flex justify-between">
+                      <dt className="text-on-surface-variant">{t('invoice.paidNow')}</dt>
+                      <dd className="font-mono font-medium tabular-nums text-success">
+                        {formatInrFromPaise(immediatePaidMinor, locale)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-on-surface-variant">{t('invoice.creditDue')}</dt>
+                      <dd className="font-mono font-medium tabular-nums text-warning">
+                        {formatInrFromPaise(creditMinor, locale)}
+                      </dd>
+                    </div>
+                  </>
+                )}
               </dl>
             </div>
           </Card>

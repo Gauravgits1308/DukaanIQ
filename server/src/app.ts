@@ -7,6 +7,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { notFoundHandler } from './middleware/notFoundHandler.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { customersRouter } from './modules/customers/customers.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { posRouter } from './modules/pos/pos.routes.js';
@@ -35,6 +36,7 @@ export function createApp(): express.Express {
   app.use('/api/v1/shops/:shopId/pos', posRouter);
   app.use('/api/v1/shops/:shopId/suppliers', suppliersRouter);
   app.use('/api/v1/shops/:shopId/purchases', purchasesRouter);
+  app.use('/api/v1/shops/:shopId/customers', customersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

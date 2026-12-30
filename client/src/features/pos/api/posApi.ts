@@ -240,22 +240,35 @@ export async function createReturnApi(
   saleId: string,
   payload: CreateReturnRequest,
   idempotencyKey: string,
-): Promise<{ returnRecord: ReturnDto; refundRecord: RefundDto | null; replayed: boolean }> {
+): Promise<{
+  returnRecord: ReturnDto;
+  refundRecord: RefundDto | null;
+  refunds: RefundDto[];
+  replayed: boolean;
+}> {
   let replayed = false;
-  const raw = await apiRequest<{ return: unknown; refund: unknown | null }>(
-    `${posBase(shopId)}/sales/${encodeURIComponent(saleId)}/returns`,
-    {
-      method: 'POST',
-      headers: { 'Idempotency-Key': idempotencyKey },
-      body: JSON.stringify({ ...payload, idempotencyKey }),
-      onResponse: (res) => {
-        replayed = res.headers.get('idempotent-replayed') === 'true';
-      },
+  const raw = await apiRequest<{
+    return: unknown;
+    refund: unknown | null;
+    refunds?: unknown[];
+  }>(`${posBase(shopId)}/sales/${encodeURIComponent(saleId)}/returns`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify({ ...payload, idempotencyKey }),
+    onResponse: (res) => {
+      replayed = res.headers.get('idempotent-replayed') === 'true';
     },
-  );
+  });
+  const refundRecord = raw.refund ? refundDtoSchema.parse(raw.refund) : null;
+  const refunds = raw.refunds
+    ? z.array(refundDtoSchema).parse(raw.refunds)
+    : refundRecord
+      ? [refundRecord]
+      : [];
   return {
     returnRecord: returnDtoSchema.parse(raw.return),
-    refundRecord: raw.refund ? refundDtoSchema.parse(raw.refund) : null,
+    refundRecord,
+    refunds,
     replayed,
   };
 }

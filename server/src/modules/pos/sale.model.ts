@@ -70,7 +70,11 @@ const saleSchema = new Schema(
     totalTaxMinor: { type: Number, required: true, min: 0, default: 0 },
     roundOffMinor: { type: Number, required: true, min: -49, max: 50, default: 0 },
     grandTotalMinor: { type: Number, required: true, min: 0 },
-    paymentSummary: { type: String, enum: ['CASH', 'UPI', 'CARD', 'SPLIT'], required: true },
+    paymentSummary: {
+      type: String,
+      enum: ['CASH', 'UPI', 'CARD', 'CREDIT', 'SPLIT'],
+      required: true,
+    },
     paymentStatus: {
       type: String,
       enum: [
@@ -108,6 +112,7 @@ saleSchema.index({ shopId: 1, invoiceId: 1 }, { unique: true });
 saleSchema.index({ shopId: 1, completedAt: -1 });
 saleSchema.index({ shopId: 1, cashierUserId: 1, completedAt: -1 });
 saleSchema.index({ shopId: 1, status: 1, completedAt: -1 });
+saleSchema.index({ shopId: 1, customerId: 1, completedAt: -1 });
 saleSchema.index({ shopId: 1, 'items.productId': 1 });
 
 // Completed sales are historical accounting records and must never be hard-deleted.

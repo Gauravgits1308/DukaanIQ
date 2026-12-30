@@ -18,7 +18,7 @@ export function PosSubNav() {
   return (
     <nav
       aria-label={t('title')}
-      className="flex items-center gap-2 overflow-x-auto pb-1 print:hidden"
+      className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] print:hidden [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => (
         <NavLink

@@ -7,6 +7,7 @@ import type { PaymentDto } from '@dukaaniq/contracts';
 import { DataTable, type DataTableColumn } from '../../../components/data/DataTable';
 import { FilterBar } from '../../../components/data/FilterBar';
 import { StatCard } from '../../../components/data/StatCard';
+import { Alert } from '../../../components/feedback/Alert';
 import { ErrorState } from '../../../components/feedback/ErrorState';
 import { Toast } from '../../../components/feedback/Toast';
 import { Badge } from '../../../components/ui/Badge';
@@ -14,7 +15,8 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Pagination } from '../../../components/ui/Pagination';
 import { useAuth } from '../../auth/context/authContext';
-import { formatDateTimeIST, formatInrFromPaise } from '../../../lib/format';
+import { formatDateTimeIST } from '../../../lib/format';
+import { downloadCsvText, formatPaiseToRupees } from '../../../lib/money';
 import { exportPaymentsCsvApi, listPaymentsApi } from '../api/posApi';
 import { PosSubNav } from '../components/PosSubNav';
 import { usePosPanelPrefix } from '../hooks/usePosBasePath';
@@ -24,8 +26,9 @@ export function PaymentHistoryPage() {
   const locale: Locale = i18n.language === 'hi' ? 'hi' : 'en';
   const { shopId = '' } = useParams<{ shopId: string }>();
   const prefix = usePosPanelPrefix();
-  const { hasPermission } = useAuth();
+  const { hasPermission, getMembershipForShop } = useAuth();
   const canExport = hasPermission(shopId, 'reports.read');
+  const isCashier = getMembershipForShop(shopId)?.role === 'CASHIER';
 
   const [method, setMethod] = useState('ALL');
   const [page, setPage] = useState(1);
@@ -38,15 +41,7 @@ export function PaymentHistoryPage() {
     setExportError(null);
     try {
       const csv = await exportPaymentsCsvApi(shopId);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `dukaaniq-payments-${shopId}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      downloadCsvText(`dukaaniq-payments-${shopId}.csv`, csv);
     } catch (err) {
       setExportError(err instanceof Error ? err.message : t('errors.loadFailed'));
     } finally {
@@ -100,13 +95,25 @@ export function PaymentHistoryPage() {
       {
         key: 'method',
         header: t('labels.method'),
-        render: (row) => <Badge variant="outline">{t(`methods.${row.method}`)}</Badge>,
+        render: (row) => (
+          <Badge variant={row.method === 'CREDIT' ? 'warning' : 'outline'}>
+            {t(`methods.${row.method}`)}
+          </Badge>
+        ),
       },
       {
         key: 'status',
         header: t('labels.status'),
         render: (row) => (
-          <Badge variant={row.status === 'SUCCEEDED' ? 'success' : 'warning'}>
+          <Badge
+            variant={
+              row.status === 'SUCCEEDED'
+                ? 'success'
+                : row.status === 'RECORDED_CREDIT'
+                  ? 'warning'
+                  : 'outline'
+            }
+          >
             {t(`paymentStatuses.${row.status}`)}
           </Badge>
         ),
@@ -117,7 +124,7 @@ export function PaymentHistoryPage() {
         align: 'right',
         render: (row) => (
           <span className="font-mono font-semibold tabular-nums">
-            {formatInrFromPaise(row.amountMinor, locale)}
+            {formatPaiseToRupees(row.amountMinor, locale)}
           </span>
         ),
       },
@@ -149,38 +156,67 @@ export function PaymentHistoryPage() {
 
       <PosSubNav />
 
+      {isCashier && <Alert variant="info">{t('payments.cashierScopeNotice')}</Alert>}
+
       {summary && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <StatCard
-            label={t('payments.totalSales')}
-            value={formatInrFromPaise(summary.totalSalesMinor, locale)}
-            icon="payments"
-          />
-          <StatCard
-            label={t('methods.CASH')}
-            value={formatInrFromPaise(summary.cashMinor, locale)}
-            icon="attach_money"
-          />
-          <StatCard
-            label={t('methods.UPI')}
-            value={formatInrFromPaise(summary.upiMinor, locale)}
-            icon="qr_code_2"
-          />
-          <StatCard
-            label={t('methods.CARD')}
-            value={formatInrFromPaise(summary.cardMinor, locale)}
-            icon="credit_card"
-          />
-          <StatCard
-            label={t('payments.refunds')}
-            value={formatInrFromPaise(summary.refundsMinor, locale)}
-            icon="assignment_return"
-          />
-          <StatCard
-            label={t('payments.pending')}
-            value={formatInrFromPaise(summary.pendingMinor, locale)}
-            icon="schedule"
-          />
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              label={t('payments.totalSalesLabel')}
+              value={formatPaiseToRupees(summary.totalSalesMinor, locale)}
+              icon="receipt_long"
+              delta={t('payments.salesEquationNote')}
+            />
+            <StatCard
+              label={t('payments.collectedActual')}
+              value={formatPaiseToRupees(summary.collectedMinor, locale)}
+              icon="payments"
+              deltaTone="positive"
+            />
+            <StatCard
+              label={t('payments.creditExtended')}
+              value={formatPaiseToRupees(summary.creditMinor, locale)}
+              icon="menu_book"
+            />
+            <StatCard
+              label={t('payments.pending')}
+              value={formatPaiseToRupees(summary.pendingMinor, locale)}
+              icon="schedule"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <StatCard
+              label={t('methods.CASH')}
+              value={formatPaiseToRupees(summary.cashMinor, locale)}
+              icon="currency_rupee"
+            />
+            <StatCard
+              label={t('methods.UPI')}
+              value={formatPaiseToRupees(summary.upiMinor, locale)}
+              icon="qr_code_2"
+            />
+            <StatCard
+              label={t('methods.CARD')}
+              value={formatPaiseToRupees(summary.cardMinor, locale)}
+              icon="credit_card"
+            />
+            <StatCard
+              label={t('payments.refundPayouts')}
+              value={formatPaiseToRupees(summary.refundPayoutsMinor, locale)}
+              icon="money_off"
+            />
+            <StatCard
+              label={t('payments.khataAdjustments')}
+              value={formatPaiseToRupees(summary.khataAdjustmentsMinor, locale)}
+              icon="balance"
+            />
+            <StatCard
+              label={t('payments.customerAdvances')}
+              value={formatPaiseToRupees(summary.customerAdvancesMinor, locale)}
+              icon="savings"
+            />
+          </div>
         </div>
       )}
 
@@ -196,6 +232,7 @@ export function PaymentHistoryPage() {
             { value: 'CASH', label: t('methods.CASH') },
             { value: 'UPI', label: t('methods.UPI') },
             { value: 'CARD', label: t('methods.CARD') },
+            { value: 'CREDIT', label: t('methods.CREDIT') },
           ]}
         />
 

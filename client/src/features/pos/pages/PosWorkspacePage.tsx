@@ -25,10 +25,12 @@ import { Input } from '../../../components/ui/Input';
 import { Modal } from '../../../components/ui/Modal';
 import { Select } from '../../../components/ui/Select';
 import { useAuth } from '../../auth/context/authContext';
+import { CustomerPicker } from '../../customers/components/CustomerPicker';
 import { listCategoriesApi } from '../../inventory/api/inventoryApi';
 import { ApiClientError } from '../../../lib/apiClient';
 import { cn } from '../../../lib/cn';
 import { formatIndianNumber, formatInrFromPaise } from '../../../lib/format';
+import { formatPaiseForInput, parseRupeesToPaise } from '../../../lib/money';
 import {
   checkoutSaleApi,
   createHeldBillApi,
@@ -56,15 +58,9 @@ interface CartLine {
   lineDiscountRupees: string;
 }
 
-function rupeesToPaiseOrZero(value: string): number {
-  const num = Number(value);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.round(num * 100);
-}
-
 function toFlatDiscount(rupees: string): DiscountInput | undefined {
-  const paise = rupeesToPaiseOrZero(rupees);
-  return paise > 0 ? { type: 'FLAT', amountMinor: paise } : undefined;
+  const paise = parseRupeesToPaise(rupees);
+  return paise !== null && paise > 0 ? { type: 'FLAT', amountMinor: paise } : undefined;
 }
 
 export function PosWorkspacePage() {
@@ -79,6 +75,8 @@ export function PosWorkspacePage() {
 
   const canDiscount = hasPermission(shopId, 'pos.discount.apply');
   const canHold = hasPermission(shopId, 'pos.bill.hold');
+  const canReadCustomers = hasPermission(shopId, 'customers.read');
+  const canSellCredit = hasPermission(shopId, 'customers.credit.sell');
 
   const searchRef = useRef<HTMLInputElement>(null);
   const submitLockRef = useRef(false);
@@ -166,7 +164,7 @@ export function PosWorkspacePage() {
         quantity: item.quantity,
         lineDiscountRupees:
           item.lineDiscount?.type === 'FLAT' && item.lineDiscount.amountMinor
-            ? (item.lineDiscount.amountMinor / 100).toFixed(2)
+            ? formatPaiseForInput(item.lineDiscount.amountMinor)
             : '',
       });
     }
@@ -192,12 +190,12 @@ export function PosWorkspacePage() {
 
   const billDiscountInput: DiscountInput | undefined = useMemo(() => {
     if (!canDiscount) return undefined;
-    const num = Number(billDiscountValue);
-    if (!Number.isFinite(num) || num <= 0) return undefined;
+    const scaled = parseRupeesToPaise(billDiscountValue);
+    if (scaled === null || scaled <= 0) return undefined;
     if (billDiscountType === 'FLAT') {
-      return { type: 'FLAT', amountMinor: Math.round(num * 100) };
+      return { type: 'FLAT', amountMinor: scaled };
     }
-    const bps = Math.min(10000, Math.round(num * 100));
+    const bps = Math.min(10000, scaled);
     return bps > 0 ? { type: 'PERCENT', basisPoints: bps } : undefined;
   }, [billDiscountType, billDiscountValue, canDiscount]);
 
@@ -236,6 +234,7 @@ export function PosWorkspacePage() {
           billDiscount: billDiscountInput,
           gstMode,
           customer: {
+            id: customer.id || null,
             name: customer.name || 'Walk-in Customer',
             phone: customer.phone || null,
             state: customer.state || null,
@@ -379,6 +378,7 @@ export function PosWorkspacePage() {
           billDiscount: billDiscountInput,
           gstMode,
           customer: {
+            id: customer.id || null,
             name: customer.name || 'Walk-in Customer',
             phone: customer.phone || null,
             state: customer.state || null,
@@ -397,6 +397,9 @@ export function PosWorkspacePage() {
       setBillDiscountValue('');
       void queryClient.invalidateQueries({ queryKey: ['pos', shopId] });
       void queryClient.invalidateQueries({ queryKey: ['inventory', shopId] });
+      if (customer.id) {
+        void queryClient.invalidateQueries({ queryKey: ['customers', shopId] });
+      }
       navigate(`${prefix}/sales/${data.sale.id}?new=1${replayed ? '&replayed=1' : ''}`);
     } catch (err) {
       if (err instanceof ApiClientError && err.code === 'PRICE_CHANGED') {
@@ -862,6 +865,10 @@ export function PosWorkspacePage() {
         onClose={() => setPaymentOpen(false)}
         grandTotalMinor={preview?.grandTotalMinor ?? 0}
         customerName={customer.name || 'Walk-in Customer'}
+        shopId={shopId}
+        selectedCustomerId={customer.id ?? null}
+        canSellCredit={canSellCredit}
+        onSelectCustomerRequest={() => setCustomerModalOpen(true)}
         submitting={paymentSubmitting}
         errorMessage={paymentError}
         onConfirm={(tenders) => void handleCheckoutConfirm(tenders)}
@@ -896,55 +903,92 @@ export function PosWorkspacePage() {
         />
       </Modal>
 
-      {/* Customer Modal (Walk-in / Optional GST State) */}
+      {/* Customer Modal (Saved Customer Picker + Walk-in / GST State) */}
       <Modal
         open={customerModalOpen}
         onClose={() => setCustomerModalOpen(false)}
         title={t('customer.modalTitle')}
         footer={
-          <Button variant="primary" size="sm" onClick={() => setCustomerModalOpen(false)}>
-            {t('actions.save')}
-          </Button>
+          <div className="flex w-full items-center justify-between gap-2">
+            {customer.id ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCustomer({ name: 'Walk-in Customer' })}
+              >
+                {t('credit.clearCustomerAction')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <Button variant="primary" size="sm" onClick={() => setCustomerModalOpen(false)}>
+              {t('actions.save')}
+            </Button>
+          </div>
         }
       >
-        <div className="space-y-3">
-          <Input
-            label={t('customer.name')}
-            value={customer.name}
-            onChange={(e) => setCustomer((prev) => ({ ...prev, name: e.target.value }))}
-          />
-          <Input
-            label={t('customer.phone')}
-            value={customer.phone ?? ''}
-            onChange={(e) =>
-              setCustomer((prev) => ({ ...prev, phone: e.target.value || undefined }))
-            }
-          />
-          <Select
-            label={t('customer.state')}
-            value={customer.state ?? ''}
-            onChange={(e) =>
-              setCustomer((prev) => ({
-                ...prev,
-                state: (e.target.value || undefined) as PosCustomerSnapshot['state'],
-              }))
-            }
-            options={[
-              { value: '', label: t('customer.sameAsShop') },
-              ...INDIAN_STATES.map((s) => ({ value: s, label: s })),
-            ]}
-          />
-          <Input
-            label={t('customer.gstin')}
-            value={customer.gstin ?? ''}
-            onChange={(e) =>
-              setCustomer((prev) => ({
-                ...prev,
-                gstin: e.target.value.toUpperCase() || undefined,
-              }))
-            }
-            monospace
-          />
+        <div className="space-y-4">
+          {canReadCustomers && (
+            <CustomerPicker
+              shopId={shopId}
+              label={t('credit.searchSavedCustomer')}
+              selectedCustomer={null}
+              onSelect={(picked) => {
+                setCustomer({
+                  id: picked.id,
+                  name: picked.name,
+                  phone: picked.phone,
+                  state: (picked.address.state as PosCustomerSnapshot['state']) ?? undefined,
+                  gstin: picked.gstin ?? undefined,
+                });
+              }}
+            />
+          )}
+          <div className="space-y-3 border-t border-outline-variant pt-3">
+            {customer.id && (
+              <div className="flex items-center gap-2">
+                <Badge variant="success">{t('credit.linkedCustomerBadge')}</Badge>
+                <span className="text-xs font-medium text-on-surface">{customer.name}</span>
+              </div>
+            )}
+            <Input
+              label={t('customer.name')}
+              value={customer.name}
+              onChange={(e) => setCustomer((prev) => ({ ...prev, name: e.target.value }))}
+            />
+            <Input
+              label={t('customer.phone')}
+              value={customer.phone ?? ''}
+              onChange={(e) =>
+                setCustomer((prev) => ({ ...prev, phone: e.target.value || undefined }))
+              }
+            />
+            <Select
+              label={t('customer.state')}
+              value={customer.state ?? ''}
+              onChange={(e) =>
+                setCustomer((prev) => ({
+                  ...prev,
+                  state: (e.target.value || undefined) as PosCustomerSnapshot['state'],
+                }))
+              }
+              options={[
+                { value: '', label: t('customer.sameAsShop') },
+                ...INDIAN_STATES.map((s) => ({ value: s, label: s })),
+              ]}
+            />
+            <Input
+              label={t('customer.gstin')}
+              value={customer.gstin ?? ''}
+              onChange={(e) =>
+                setCustomer((prev) => ({
+                  ...prev,
+                  gstin: e.target.value.toUpperCase() || undefined,
+                }))
+              }
+              monospace
+            />
+          </div>
         </div>
       </Modal>
 

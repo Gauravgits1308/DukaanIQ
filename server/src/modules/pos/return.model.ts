@@ -41,6 +41,8 @@ const returnSchema = new Schema(
     totalRefundMinor: { type: Number, required: true, min: 0 },
     totalTaxReversalMinor: { type: Number, required: true, min: 0, default: 0 },
     idempotencyKey: { type: String, required: true, trim: true, maxlength: 128 },
+    // Optional/nullable for backward compatibility with historical pre-19D.1 Return records.
+    requestHash: { type: String, trim: true, default: null, maxlength: 128 },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

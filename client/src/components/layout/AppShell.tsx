@@ -131,7 +131,7 @@ export function AppShell({ panel, navItems }: AppShellProps) {
       {/* Desktop Sticky Sidebar (248px expanded / 72px collapsed) */}
       <aside
         className={cn(
-          'no-print sticky top-0 hidden h-screen shrink-0 flex-col border-r border-outline-variant bg-surface transition-[width] duration-[200ms] md:flex',
+          'no-print sticky top-0 hidden h-screen shrink-0 flex-col border-r border-outline-variant bg-surface transition-[width] duration-[200ms] lg:flex',
           collapsed ? 'w-[72px]' : 'w-[248px]',
         )}
       >
@@ -249,9 +249,9 @@ export function AppShell({ panel, navItems }: AppShellProps) {
         </div>
       </aside>
 
-      {/* Mobile Drawer ("More" sheet) */}
+      {/* Mobile & Portrait Tablet Drawer ("More" sheet) */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
+        <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="absolute inset-0 bg-charcoal/50"
             aria-hidden="true"
@@ -269,58 +269,69 @@ export function AppShell({ panel, navItems }: AppShellProps) {
               />
             </div>
             {renderSidebarLinks(false, () => setMobileDrawerOpen(false))}
+            <div className="border-t border-outline-variant p-3">
+              <ThemeSwitcher className="w-full justify-center" />
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur md:px-6">
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              leftIcon="menu"
-              aria-label={t('common:more')}
-              onClick={() => setMobileDrawerOpen(true)}
-              className="md:hidden"
-            />
-            <Link to={resolveItemPath(navItems[0]?.to ?? '/')} className="md:hidden">
+        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-outline-variant bg-surface/95 px-3 backdrop-blur sm:gap-3 sm:px-4 lg:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+            <div className="shrink-0 lg:hidden">
+              <Button
+                variant="ghost"
+                size="icon"
+                leftIcon="menu"
+                aria-label={t('common:more')}
+                onClick={() => setMobileDrawerOpen(true)}
+              />
+            </div>
+            <Link to={resolveItemPath(navItems[0]?.to ?? '/')} className="shrink-0 lg:hidden">
               <BrandLogo context="mobile" />
             </Link>
-            <div className="hidden min-w-0 flex-col md:flex">
-              <span className="text-xs text-on-surface-variant">
+            <div className="hidden min-w-0 flex-1 flex-col lg:flex">
+              <span className="truncate whitespace-nowrap text-xs text-on-surface-variant">
                 {t('common:brandName')} / {activeShopName}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="primary"
-              size="sm"
-              leftIcon="point_of_sale"
-              onClick={() => navigate(posPath)}
-              className="hidden sm:inline-flex"
-            >
-              {t('dashboard:quickBill')}
-            </Button>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="hidden shrink-0 sm:inline-flex">
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon="point_of_sale"
+                onClick={() => navigate(posPath)}
+                className="whitespace-nowrap"
+              >
+                {t('dashboard:quickBill')}
+              </Button>
+            </div>
 
-            <LanguageSwitcher />
-            <ThemeSwitcher className="hidden sm:inline-flex" />
+            <LanguageSwitcher className="shrink-0" />
+            <div className="hidden shrink-0 sm:inline-flex">
+              <ThemeSwitcher />
+            </div>
 
             <Button
               variant="ghost"
               size="icon"
               leftIcon="notifications"
               aria-label={t('common:notifications')}
+              className="shrink-0"
             />
 
             <Dropdown
               trigger={
-                <span className="inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low p-1 pr-2.5">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low p-1 sm:gap-2 sm:pr-2.5">
                   <Avatar name={displayUserName} size="sm" />
-                  <Icon name="expand_more" size="sm" className="text-on-surface-variant" />
+                  <span className="hidden sm:inline-flex">
+                    <Icon name="expand_more" size="sm" className="text-on-surface-variant" />
+                  </span>
                 </span>
               }
               items={[
@@ -369,14 +380,14 @@ export function AppShell({ panel, navItems }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-6 md:px-6 md:pb-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-6 md:px-6 lg:pb-8">
           <Outlet />
         </main>
 
-        {/* Mobile Bottom Navigation (4 primary actions + More sheet; clears content via pb-24) */}
+        {/* Mobile & Portrait Tablet Bottom Navigation (4 primary actions + More sheet; clears content via pb-24) */}
         <nav
           aria-label={panelLabel}
-          className="no-print fixed bottom-0 left-0 right-0 z-30 grid h-16 grid-cols-5 border-t border-outline-variant bg-surface/98 backdrop-blur md:hidden"
+          className="no-print fixed bottom-0 left-0 right-0 z-30 grid h-16 grid-cols-5 border-t border-outline-variant bg-surface/98 backdrop-blur lg:hidden"
         >
           {mobilePrimaryItems.map((item) => (
             <NavLink

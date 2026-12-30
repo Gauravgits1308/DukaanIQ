@@ -8,7 +8,7 @@ const paymentSchema = new Schema(
     method: { type: String, enum: ['CASH', 'UPI', 'CARD', 'CREDIT'], required: true },
     verificationSource: {
       type: String,
-      enum: ['CASH_COUNTER', 'MANUAL_ENTRY', 'PROVIDER_WEBHOOK'],
+      enum: ['CASH_COUNTER', 'MANUAL_ENTRY', 'CREDIT_ACCOUNT', 'PROVIDER_WEBHOOK'],
       required: true,
     },
     status: {
@@ -18,6 +18,7 @@ const paymentSchema = new Schema(
         'PENDING',
         'SUCCEEDED',
         'RECORDED_MANUAL',
+        'RECORDED_CREDIT',
         'FAILED',
         'CANCELLED',
         'PARTIALLY_REFUNDED',
@@ -62,6 +63,20 @@ paymentSchema.pre('validate', function () {
   }
   if (this.verificationSource === 'MANUAL_ENTRY' && this.status === 'SUCCEEDED') {
     throw new Error('Manual payment references must use RECORDED_MANUAL, not SUCCEEDED.');
+  }
+  if (
+    this.method === 'CREDIT' &&
+    (this.verificationSource !== 'CREDIT_ACCOUNT' || this.status !== 'RECORDED_CREDIT')
+  ) {
+    throw new Error(
+      'CREDIT payments must use verificationSource CREDIT_ACCOUNT and status RECORDED_CREDIT.',
+    );
+  }
+  if (
+    this.method !== 'CREDIT' &&
+    (this.verificationSource === 'CREDIT_ACCOUNT' || this.status === 'RECORDED_CREDIT')
+  ) {
+    throw new Error('Non-CREDIT payments cannot use CREDIT_ACCOUNT or RECORDED_CREDIT.');
   }
 });
 

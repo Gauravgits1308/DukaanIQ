@@ -154,24 +154,28 @@ export async function createReturnHandler(req: Request, res: Response): Promise<
   const { shopId, role } = requireTenant(req);
   const userId = requireUserId(req);
   const body = req.body as CreateReturnRequest;
-  if (body.refundMethod && !roleHasPermission(role, 'pos.refunds.process')) {
+  const requestsPayoutOrAdvance =
+    (body.refundMethod !== undefined && body.refundMethod !== 'KHATA_ADJUSTMENT') ||
+    body.excessRefundSettlement === 'CUSTOMER_ADVANCE';
+  if (requestsPayoutOrAdvance && !roleHasPermission(role, 'pos.refunds.process')) {
     throw new AppError(
-      'You do not have permission to process refunds.',
+      'You do not have permission to process refunds or create customer advances.',
       403,
       'INSUFFICIENT_PERMISSION',
     );
   }
   const idempotencyKey = extractIdempotencyKey(req, body.idempotencyKey);
-  const { returnRecord, refundRecord, replayed } = await createReturn(
+  const { returnRecord, refundRecord, refunds, replayed } = await createReturn(
     shopId,
     String(req.params.saleId),
     userId,
+    role,
     { ...body, idempotencyKey },
   );
   if (replayed) {
     res.setHeader('Idempotent-Replayed', 'true');
   }
-  res.status(replayed ? 200 : 201).json({ return: returnRecord, refund: refundRecord });
+  res.status(replayed ? 200 : 201).json({ return: returnRecord, refund: refundRecord, refunds });
 }
 
 export async function listReturnsHandler(req: Request, res: Response): Promise<void> {

@@ -1,34 +1,56 @@
 import crypto from 'node:crypto';
 import mongoose, { type ClientSession } from 'mongoose';
-import type {
-  BillCalculationResultDto,
-  CheckoutPreviewRequest,
-  CheckoutRequest,
-  CheckoutResponse,
-  CreateHeldBillRequest,
-  CreateRefundRequest,
-  CreateReturnRequest,
-  GstSlab,
-  HeldBillDto,
-  InvoiceDto,
-  PaginatedPaymentsResponse,
-  PaginatedReturnsResponse,
-  PaginatedSalesResponse,
-  PaymentDto,
-  PaymentLedgerSummaryDto,
-  PaymentMethod,
-  PaymentSummaryMode,
-  PosProductDto,
-  RefundDto,
-  ReturnDto,
-  SaleDto,
-  SalePaymentStatus,
-  SaleStatus,
-  ShopRole,
-  TaxConfig,
+import {
+  DEFAULT_SHOP_CREDIT_POLICY,
+  type BillCalculationResultDto,
+  type CheckoutPreviewRequest,
+  type CheckoutRequest,
+  type CheckoutResponse,
+  type CreateHeldBillRequest,
+  type CreateRefundRequest,
+  type CreateReturnRequest,
+  type GstSlab,
+  type HeldBillDto,
+  type InvoiceDto,
+  type PaginatedPaymentsResponse,
+  type PaginatedReturnsResponse,
+  type PaginatedSalesResponse,
+  type PaymentDto,
+  type PaymentLedgerSummaryDto,
+  type PaymentMethod,
+  type PaymentSummaryMode,
+  type PosProductDto,
+  type RefundDto,
+  type ReturnDto,
+  type SaleDto,
+  type SalePaymentStatus,
+  type SaleStatus,
+  type ShopCreditPolicyDto,
+  type ShopRole,
+  type TaxConfig,
 } from '@dukaaniq/contracts';
 import { AppError } from '../../shared/errors/AppError.js';
 import { assertUnitQuantityAllowed, fromMilliUnits, toMilliUnits } from '../../shared/quantity.js';
+import {
+  calculateCreditReturnAllocation,
+  computeProportionalReturnMinor,
+  deriveCustomerDueDate,
+} from '../customers/calculations.js';
+import { CustomerModel } from '../customers/customer.model.js';
+import { CustomerLedgerEntryModel } from '../customers/customerLedgerEntry.model.js';
+import { CustomerReceivableModel } from '../customers/customerReceivable.model.js';
+import {
+  escapeCsvTextCell,
+  formatPaiseAsDecimalInr,
+} from '../customers/customers-ledger.service.js';
+import { createReturnAdvancePaymentInSession } from '../customers/customers-payments.service.js';
+import {
+  createReceivableWithLedgerInSession,
+  evaluateCustomerCreditInSession,
+  todayIstDateOnly,
+} from '../customers/customers-receivables.service.js';
+import { lockCustomerInSession } from '../customers/integrity.js';
+import { ShopCreditPolicyModel } from '../customers/shopCreditPolicy.model.js';
 import { InventoryBalanceModel } from '../inventory/inventoryBalance.model.js';
 import { CategoryModel } from '../inventory/category.model.js';
 import {
@@ -40,12 +62,7 @@ import { UnitModel } from '../inventory/unit.model.js';
 import { roleHasPermission } from '../rbac/permissions.js';
 import { ShopModel } from '../shops/shop.model.js';
 import { UserModel } from '../users/user.model.js';
-import {
-  calculatePosBill,
-  formatInvoiceNumber,
-  getIndianFinancialYearCode,
-  roundDivHalfUp,
-} from './gst.js';
+import { calculatePosBill, formatInvoiceNumber, getIndianFinancialYearCode } from './gst.js';
 import { HeldBillModel, type HeldBillDocument } from './heldBill.model.js';
 import { InvoiceModel, type InvoiceDocument } from './invoice.model.js';
 import { InvoiceCounterModel } from './invoiceCounter.model.js';
@@ -76,13 +93,11 @@ function canonicalHash(payload: unknown): string {
   return crypto.createHash('sha256').update(stable).digest('hex');
 }
 
-function escapeCsvCell(value: string | number | null | undefined): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  const formulaSafe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\n\r]/.test(formulaSafe)) {
-    return `"${formulaSafe.replace(/"/g, '""')}"`;
+function toSafeNumberFromBigInt(value: bigint, label: string): number {
+  if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < BigInt(Number.MIN_SAFE_INTEGER)) {
+    throw new AppError(`${label} exceeds safe integer range.`, 500, 'INTERNAL_SERVER_ERROR');
   }
-  return formulaSafe;
+  return Number(value);
 }
 
 function mapMongoDuplicateError(error: unknown): AppError | null {
@@ -551,13 +566,37 @@ export async function checkoutSale(
   actorRole: ShopRole,
   input: CheckoutRequest,
 ): Promise<{ result: CheckoutResponse; replayed: boolean }> {
-  // Explicitly reject Credit / Udhaar until Customers & Khata module exists.
-  if (input.tenders.some((t) => t.method === 'CREDIT')) {
+  const creditTenders = input.tenders.filter((t) => t.method === 'CREDIT');
+  const hasCreditTender = creditTenders.length > 0;
+  if (creditTenders.length > 1) {
     throw new AppError(
-      'Credit / Udhaar payments are not enabled until Customers & Khata is implemented.',
+      'At most one CREDIT tender is allowed per checkout.',
       400,
       'VALIDATION_ERROR',
     );
+  }
+  const creditTender = creditTenders[0] ?? null;
+
+  if (hasCreditTender) {
+    if (!roleHasPermission(actorRole, 'customers.credit.sell')) {
+      throw new AppError(
+        'You do not have permission to process credit sales.',
+        403,
+        'INSUFFICIENT_PERMISSION',
+      );
+    }
+    if (!input.customer?.id) {
+      throw new AppError(
+        'A valid customer is required for CREDIT / Udhaar sales.',
+        400,
+        'CUSTOMER_REQUIRED_FOR_CREDIT',
+      );
+    }
+  }
+
+  const suppliedCustomerId = input.customer?.id?.trim() || null;
+  if (suppliedCustomerId && !isObjectId(suppliedCustomerId)) {
+    throw new AppError('Customer not found in this shop.', 404, 'NOT_FOUND');
   }
 
   const effectiveIdempotencyKey = input.idempotencyKey?.trim() || crypto.randomUUID();
@@ -569,8 +608,17 @@ export async function checkoutSale(
     })),
     billDiscount: input.billDiscount ?? null,
     gstMode: input.gstMode ?? null,
-    customer: input.customer ?? null,
+    customer: input.customer
+      ? {
+          id: suppliedCustomerId,
+          name: input.customer.name ?? null,
+          phone: input.customer.phone ?? null,
+          state: input.customer.state ?? null,
+          gstin: input.customer.gstin ?? null,
+        }
+      : null,
     enableRoundOff: input.enableRoundOff ?? false,
+    creditOverrideReason: input.creditOverrideReason ?? null,
     tenders: input.tenders.map((t) => ({
       method: t.method,
       amountMinor: t.amountMinor,
@@ -585,13 +633,17 @@ export async function checkoutSale(
     }
   }
 
+  const shopObjId = new mongoose.Types.ObjectId(shopId);
+  const customerObjId = suppliedCustomerId ? new mongoose.Types.ObjectId(suppliedCustomerId) : null;
+  const actorObjId = new mongoose.Types.ObjectId(actorUserId);
+
   let txResult: { sale: SaleDocument; replayed: boolean };
 
   try {
     txResult = await runInStrictTransaction(async (session) => {
       // 1. Idempotency check inside the transaction
       const existingSale = await SaleModel.findOne(
-        { shopId: new mongoose.Types.ObjectId(shopId), idempotencyKey: effectiveIdempotencyKey },
+        { shopId: shopObjId, idempotencyKey: effectiveIdempotencyKey },
         null,
         { session },
       ).lean();
@@ -609,13 +661,13 @@ export async function checkoutSale(
 
       // 2. Load shop, products & units inside the transaction
       const [shop, products, units] = await Promise.all([
-        ShopModel.findById(shopId, null, { session }).lean(),
+        ShopModel.findById(shopObjId, null, { session }).lean(),
         ProductModel.find(
-          { shopId, _id: { $in: uniqueProductIds }, isArchived: false, isActive: true },
+          { shopId: shopObjId, _id: { $in: uniqueProductIds }, isArchived: false, isActive: true },
           null,
           { session },
         ).lean(),
-        UnitModel.find({ shopId }, null, { session }).lean(),
+        UnitModel.find({ shopId: shopObjId }, null, { session }).lean(),
       ]);
 
       if (!shop) {
@@ -710,8 +762,74 @@ export async function checkoutSale(
         );
       }
 
-      // 6. Atomic Indian FY Invoice & Sale sequence numbers (rolls back on any abort!)
       const now = new Date();
+      const issueDate = todayIstDateOnly(now);
+
+      // 6. Read ShopCreditPolicy (never lazily create inside transaction) & validate/lock customer
+      //    Customer write lock MUST be acquired BEFORE inventory write locks.
+      let linkedCustomer: {
+        _id: mongoose.Types.ObjectId;
+        name: string;
+        phone: string;
+        address?: { state?: string | null } | null;
+        gstin?: string | null;
+      } | null = null;
+      let effectiveCreditPeriodDays = 0;
+
+      if (creditTender && customerObjId) {
+        const existingPolicy = await ShopCreditPolicyModel.findOne({ shopId: shopObjId }, null, {
+          session,
+        }).lean();
+        const policy: ShopCreditPolicyDto = existingPolicy
+          ? {
+              shopId: existingPolicy.shopId.toString(),
+              creditEnabledByDefault: existingPolicy.creditEnabledByDefault,
+              defaultCreditLimitMinor: existingPolicy.defaultCreditLimitMinor ?? null,
+              defaultCreditPeriodDays: existingPolicy.defaultCreditPeriodDays,
+              overdueGraceDays: existingPolicy.overdueGraceDays,
+              overdueAction: existingPolicy.overdueAction,
+              limitExceededAction: existingPolicy.limitExceededAction,
+              allowStandaloneManualUdhaar: existingPolicy.allowStandaloneManualUdhaar,
+              updatedAt: existingPolicy.updatedAt.toISOString(),
+            }
+          : {
+              shopId,
+              ...DEFAULT_SHOP_CREDIT_POLICY,
+              updatedAt: now.toISOString(),
+            };
+
+        const lockedCustomer = await lockCustomerInSession({
+          shopId: shopObjId,
+          customerId: customerObjId,
+          session,
+        });
+
+        // Strict credit evaluation — overrides remain BLOCKED even if creditOverrideReason is supplied.
+        const creditEval = await evaluateCustomerCreditInSession({
+          shopId: shopObjId,
+          customer: lockedCustomer,
+          policy,
+          requestedCreditMinor: creditTender.amountMinor,
+          asOfDate: issueDate,
+          session,
+        });
+
+        linkedCustomer = lockedCustomer;
+        effectiveCreditPeriodDays = creditEval.eligibility.effectiveCreditPeriodDays;
+      } else if (customerObjId) {
+        // Non-credit checkout with customerId: strictly verify shop ownership (non-leaking 404).
+        const ownedCustomer = await CustomerModel.findOne(
+          { _id: customerObjId, shopId: shopObjId },
+          { name: 1, phone: 1, address: 1, gstin: 1 },
+          { session },
+        ).lean();
+        if (!ownedCustomer) {
+          throw new AppError('Customer not found in this shop.', 404, 'NOT_FOUND');
+        }
+        linkedCustomer = ownedCustomer;
+      }
+
+      // 7. Allocate sequence numbers & deduct inventory via Phase 16 ledger helper (sorted by productId)
       const fy = getIndianFinancialYearCode(now);
       const docPrefix = bill.documentType === 'TAX_INVOICE' ? 'INV' : 'BOS';
       const [invSeq, saleSeq] = await Promise.all([
@@ -724,40 +842,81 @@ export async function checkoutSale(
       const saleObjectId = new mongoose.Types.ObjectId();
       const invoiceObjectId = new mongoose.Types.ObjectId();
 
-      const hasManualRefTender = input.tenders.some(
-        (t) => t.method === 'UPI' || t.method === 'CARD',
-      );
-      const paymentStatus: SalePaymentStatus = hasManualRefTender ? 'PAID_MANUAL_REF' : 'PAID';
-      const paymentSummary: PaymentSummaryMode =
-        input.tenders.length > 1
-          ? 'SPLIT'
-          : (input.tenders[0]!.method as Exclude<PaymentMethod, 'CREDIT'>);
+      const stockTargets = bill.lines
+        .map((line, idx) => ({
+          productId: line.productId,
+          qtyMilli: line.qtyMilli,
+          lineIndex: idx,
+        }))
+        .sort((a, b) => a.productId.localeCompare(b.productId));
 
-      const customerSnapshot = {
-        name: input.customer?.name?.trim() || 'Walk-in Customer',
-        phone: input.customer?.phone ?? null,
-        state: input.customer?.state ?? null,
-        gstin: input.customer?.gstin ?? null,
-      };
+      for (const target of stockTargets) {
+        await applyStockMovementInSession({
+          shopId,
+          productId: target.productId,
+          variantId: null,
+          movementType: 'SALE',
+          reasonCode: null,
+          mode: 'REMOVE',
+          quantityMilli: target.qtyMilli,
+          actorUserId,
+          referenceId: invoiceNumber,
+          idempotencyKey: `${effectiveIdempotencyKey}:line:${target.lineIndex}`,
+          notes: `POS sale ${invoiceNumber}`,
+          session,
+        });
+      }
 
-      // 7. Create immutable Sale document
+      let paymentStatus: SalePaymentStatus;
+      let paymentSummary: PaymentSummaryMode;
+      if (hasCreditTender) {
+        if (input.tenders.length === 1) {
+          paymentSummary = 'CREDIT';
+          paymentStatus = 'PENDING';
+        } else {
+          paymentSummary = 'SPLIT';
+          paymentStatus = 'PARTIAL';
+        }
+      } else {
+        const hasManualRefTender = input.tenders.some(
+          (t) => t.method === 'UPI' || t.method === 'CARD',
+        );
+        paymentStatus = hasManualRefTender ? 'PAID_MANUAL_REF' : 'PAID';
+        paymentSummary =
+          input.tenders.length > 1
+            ? 'SPLIT'
+            : (input.tenders[0]!.method as Exclude<PaymentMethod, 'CREDIT'>);
+      }
+
+      const customerSnapshot = linkedCustomer
+        ? {
+            name: linkedCustomer.name,
+            phone: input.customer?.phone ?? linkedCustomer.phone ?? null,
+            state: input.customer?.state ?? linkedCustomer.address?.state ?? null,
+            gstin: input.customer?.gstin ?? linkedCustomer.gstin ?? null,
+          }
+        : {
+            name: input.customer?.name?.trim() || 'Walk-in Customer',
+            phone: input.customer?.phone ?? null,
+            state: input.customer?.state ?? null,
+            gstin: input.customer?.gstin ?? null,
+          };
+
+      // 8. Create immutable Sale document
       const [createdSale] = await SaleModel.create(
         [
           {
             _id: saleObjectId,
-            shopId: new mongoose.Types.ObjectId(shopId),
+            shopId: shopObjId,
             saleNumber,
             invoiceId: invoiceObjectId,
             invoiceNumber,
-            cashierUserId: new mongoose.Types.ObjectId(actorUserId),
-            customerId:
-              input.customer?.id && isObjectId(input.customer.id)
-                ? new mongoose.Types.ObjectId(input.customer.id)
-                : null,
+            cashierUserId: actorObjId,
+            customerId: linkedCustomer ? linkedCustomer._id : null,
             customerSnapshot,
             gstMode: input.gstMode ?? 'INCLUSIVE',
             taxConfigSnapshot: shop.taxConfig,
-            placeOfSupplyState: input.customer?.state ?? shop.state,
+            placeOfSupplyState: customerSnapshot.state ?? shop.state,
             items: bill.lines.map((line, idx) => {
               const source = calcItems[idx]!;
               return {
@@ -810,65 +969,76 @@ export async function checkoutSale(
         throw new Error('Failed to create sale record.');
       }
 
-      // 8. Create Payment records (manual UPI/Card NEVER marked SUCCEEDED)
+      // 9. Create Payment records (manual UPI/Card -> RECORDED_MANUAL; CREDIT -> CREDIT_ACCOUNT / RECORDED_CREDIT)
       await PaymentModel.create(
         input.tenders.map((t) => {
-          const isCash = t.method === 'CASH';
-          const tenderedMinor = isCash ? (t.tenderedMinor ?? t.amountMinor) : null;
-          const changeDueMinor = isCash ? (tenderedMinor ?? t.amountMinor) - t.amountMinor : 0;
+          if (t.method === 'CASH') {
+            const tenderedMinor = t.tenderedMinor ?? t.amountMinor;
+            const changeDueMinor = tenderedMinor - t.amountMinor;
+            return {
+              shopId: shopObjId,
+              saleId: saleObjectId,
+              invoiceNumber,
+              method: 'CASH',
+              verificationSource: 'CASH_COUNTER',
+              status: 'SUCCEEDED',
+              amountMinor: t.amountMinor,
+              tenderedMinor,
+              changeDueMinor,
+              refundedAmountMinor: 0,
+              reference: null,
+              providerName: null,
+              providerPaymentId: null,
+              recordedByUserId: actorObjId,
+              paidAt: now,
+            };
+          }
+          if (t.method === 'CREDIT') {
+            return {
+              shopId: shopObjId,
+              saleId: saleObjectId,
+              invoiceNumber,
+              method: 'CREDIT',
+              verificationSource: 'CREDIT_ACCOUNT',
+              status: 'RECORDED_CREDIT',
+              amountMinor: t.amountMinor,
+              tenderedMinor: null,
+              changeDueMinor: 0,
+              refundedAmountMinor: 0,
+              reference: null,
+              providerName: null,
+              providerPaymentId: null,
+              recordedByUserId: actorObjId,
+              paidAt: now,
+            };
+          }
           return {
-            shopId: new mongoose.Types.ObjectId(shopId),
+            shopId: shopObjId,
             saleId: saleObjectId,
             invoiceNumber,
             method: t.method,
-            verificationSource: isCash ? 'CASH_COUNTER' : 'MANUAL_ENTRY',
-            status: isCash ? 'SUCCEEDED' : 'RECORDED_MANUAL',
+            verificationSource: 'MANUAL_ENTRY',
+            status: 'RECORDED_MANUAL',
             amountMinor: t.amountMinor,
-            tenderedMinor,
-            changeDueMinor,
+            tenderedMinor: null,
+            changeDueMinor: 0,
             refundedAmountMinor: 0,
-            reference: isCash ? null : (t.reference ?? null),
+            reference: t.reference ?? null,
             providerName: null,
             providerPaymentId: null,
-            recordedByUserId: new mongoose.Types.ObjectId(actorUserId),
+            recordedByUserId: actorObjId,
             paidAt: now,
           };
         }),
         { session, ordered: true },
       );
 
-      // 9. Deduct inventory via existing Phase 16 ledger helper (sorted by productId to avoid deadlocks)
-      const stockTargets = bill.lines
-        .map((line, idx) => ({
-          productId: line.productId,
-          qtyMilli: line.qtyMilli,
-          lineIndex: idx,
-        }))
-        .sort((a, b) => a.productId.localeCompare(b.productId));
-
-      for (const target of stockTargets) {
-        await applyStockMovementInSession({
-          shopId,
-          productId: target.productId,
-          variantId: null,
-          movementType: 'SALE',
-          reasonCode: null,
-          mode: 'REMOVE',
-          quantityMilli: target.qtyMilli,
-          actorUserId,
-          referenceId: invoiceNumber,
-          idempotencyKey: `${effectiveIdempotencyKey}:line:${target.lineIndex}`,
-          notes: `POS sale ${invoiceNumber}`,
-          session,
-        });
-      }
-
       // 10. Create immutable Invoice snapshot
       await InvoiceModel.create(
         [
           {
             _id: invoiceObjectId,
-            shopId: new mongoose.Types.ObjectId(shopId),
+            shopId: shopObjId,
             saleId: saleObjectId,
             invoiceNumber,
             financialYear: fy,
@@ -892,13 +1062,37 @@ export async function checkoutSale(
         { session },
       );
 
+      // 11. Create CustomerReceivable & CREDIT_SALE CustomerLedgerEntry for credit portion ONLY
+      if (creditTender && linkedCustomer) {
+        const dueDate = deriveCustomerDueDate({
+          issueDate,
+          creditPeriodDays: effectiveCreditPeriodDays,
+        });
+        await createReceivableWithLedgerInSession({
+          shopId: shopObjId,
+          customerId: linkedCustomer._id,
+          sourceType: 'SALE',
+          sourceDocId: saleObjectId,
+          invoiceNumber,
+          issueDate,
+          dueDate,
+          principalMinor: creditTender.amountMinor,
+          reason: null,
+          notes: input.notes ?? `POS credit sale ${invoiceNumber}`,
+          idempotencyKey: `${effectiveIdempotencyKey}:receivable`,
+          requestHash,
+          actorUserId: actorObjId,
+          session,
+        });
+      }
+
       return { sale: createdSale.toObject() as SaleDocument, replayed: false };
     });
   } catch (error) {
-    // Handle concurrent duplicate idempotency key race cleanly
+    // Handle concurrent duplicate idempotency key race strictly outside the aborted transaction
     if ((error as { code?: number })?.code === 11000) {
       const prior = await SaleModel.findOne({
-        shopId: new mongoose.Types.ObjectId(shopId),
+        shopId: shopObjId,
         idempotencyKey: effectiveIdempotencyKey,
       }).lean();
       if (prior) {
@@ -1300,51 +1494,86 @@ export async function createReturn(
   shopId: string,
   saleId: string,
   actorUserId: string,
+  actorRole: ShopRole,
   input: CreateReturnRequest,
 ): Promise<{
   returnRecord: ReturnDto;
   refundRecord: RefundDto | null;
+  refunds: RefundDto[];
   replayed: boolean;
 }> {
   if (!isObjectId(saleId)) {
     throw new AppError('Sale not found.', 404, 'NOT_FOUND');
   }
+  const shopObjId = new mongoose.Types.ObjectId(shopId);
+  const saleObjId = new mongoose.Types.ObjectId(saleId);
+  const actorObjId = new mongoose.Types.ObjectId(actorUserId);
   const effectiveKey = input.idempotencyKey?.trim() || crypto.randomUUID();
+  const returnRequestHash = canonicalHash({
+    saleId,
+    items: input.items.map((i) => ({
+      saleLineId: i.saleLineId,
+      quantity: i.quantity,
+      restockable: i.restockable,
+      condition: i.condition,
+    })),
+    reasonCode: input.reasonCode,
+    notes: input.notes ?? null,
+    refundMethod: input.refundMethod ?? null,
+    refundReference: input.refundReference ?? null,
+    excessRefundSettlement: input.excessRefundSettlement ?? null,
+  });
+
+  const pickPrimaryRefund = (list: RefundDocument[]): RefundDocument | null => {
+    if (list.length === 0) return null;
+    return list.find((r) => r.method !== 'KHATA_ADJUSTMENT') ?? list[0] ?? null;
+  };
 
   let txResult: {
     retDoc: ReturnDocument;
-    refDoc: RefundDocument | null;
+    refDocs: RefundDocument[];
     replayed: boolean;
   };
 
   try {
     txResult = await runInStrictTransaction(async (session) => {
+      // 1. Idempotency check & requestHash validation inside transaction
       const priorReturn = await ReturnModel.findOne(
-        { shopId: new mongoose.Types.ObjectId(shopId), idempotencyKey: effectiveKey },
+        { shopId: shopObjId, idempotencyKey: effectiveKey },
         null,
         { session },
       ).lean();
       if (priorReturn) {
-        if (priorReturn.saleId.toString() !== saleId) {
+        if (
+          priorReturn.saleId.toString() !== saleId ||
+          (priorReturn.requestHash && priorReturn.requestHash !== returnRequestHash)
+        ) {
           throw new AppError(
             'This idempotency key was already used for a different sale return.',
             409,
             'IDEMPOTENCY_KEY_REUSED',
           );
         }
-        const linkedRefund = await RefundModel.findOne(
-          { shopId, returnId: priorReturn._id },
+        const linkedRefunds = await RefundModel.find(
+          { shopId: shopObjId, returnId: priorReturn._id },
           null,
-          { session },
-        ).lean();
+          {
+            session,
+          },
+        )
+          .sort({ processedAt: 1, _id: 1 })
+          .lean();
         return {
           retDoc: priorReturn as ReturnDocument,
-          refDoc: (linkedRefund as RefundDocument) ?? null,
+          refDocs: linkedRefunds as RefundDocument[],
           replayed: true,
         };
       }
 
-      const sale = await SaleModel.findOne({ _id: saleId, shopId }, null, { session }).lean();
+      // 2. Load & validate Sale belonging to shopId
+      const sale = await SaleModel.findOne({ _id: saleObjId, shopId: shopObjId }, null, {
+        session,
+      }).lean();
       if (!sale) {
         throw new AppError('Sale not found.', 404, 'NOT_FOUND');
       }
@@ -1352,12 +1581,54 @@ export async function createReturn(
         throw new AppError('Voided sales cannot be returned.', 409, 'SALE_NOT_RETURNABLE');
       }
 
-      const existingReturns = await ReturnModel.find({ shopId, saleId }, null, { session }).lean();
-      const alreadyReturned = new Map<string, number>();
+      // 3. Acquire Customer lock BEFORE re-reading receivable/returns/refunds or locking inventory
+      const saleCustomerId = sale.customerId ?? null;
+      if (saleCustomerId) {
+        await lockCustomerInSession({
+          shopId: shopObjId,
+          customerId: saleCustomerId,
+          session,
+        });
+      }
+
+      // 4. Re-read linked receivable, prior returns, payments, and prior refunds inside session
+      const [existingReturns, linkedReceivable, salePayments, priorRefunds] = await Promise.all([
+        ReturnModel.find({ shopId: shopObjId, saleId: saleObjId }, null, { session }).lean(),
+        saleCustomerId
+          ? CustomerReceivableModel.findOne(
+              { shopId: shopObjId, sourceType: 'SALE', sourceDocId: saleObjId },
+              null,
+              { session },
+            ).exec()
+          : Promise.resolve(null),
+        PaymentModel.find({ shopId: shopObjId, saleId: saleObjId }, null, { session }).lean(),
+        RefundModel.find(
+          { shopId: shopObjId, saleId: saleObjId, status: { $ne: 'FAILED' } },
+          null,
+          { session },
+        ).lean(),
+      ]);
+
+      if (
+        linkedReceivable &&
+        (!saleCustomerId || linkedReceivable.customerId.toString() !== saleCustomerId.toString())
+      ) {
+        throw new AppError('Linked receivable does not match the sale customer.', 404, 'NOT_FOUND');
+      }
+
+      // Aggregate prior returned qty, line total, and tax per line for exact last-paisa conservation
+      const alreadyReturnedQty = new Map<string, number>();
+      const alreadyReturnedMinor = new Map<string, number>();
+      const alreadyReturnedTax = new Map<string, number>();
       for (const r of existingReturns) {
         for (const item of r.items) {
           const key = item.saleLineId.toString();
-          alreadyReturned.set(key, (alreadyReturned.get(key) ?? 0) + item.qtyMilli);
+          alreadyReturnedQty.set(key, (alreadyReturnedQty.get(key) ?? 0) + item.qtyMilli);
+          alreadyReturnedMinor.set(
+            key,
+            (alreadyReturnedMinor.get(key) ?? 0) + item.refundLineTotalMinor,
+          );
+          alreadyReturnedTax.set(key, (alreadyReturnedTax.get(key) ?? 0) + item.refundTaxMinor);
         }
       }
 
@@ -1365,8 +1636,7 @@ export async function createReturn(
       let totalRefundMinor = 0;
       let totalTaxReversalMinor = 0;
 
-      // Aggregate requested qty per line to prevent split-duplicate over-return inside one request.
-      const requestedPerLine = new Map<string, number>();
+      // Track cumulative qty/minor/tax within this request too (prevents split-line drift/over-return).
       const returnItems = input.items.map((reqItem) => {
         if (reqItem.condition === 'DAMAGED' && reqItem.restockable) {
           throw new AppError(
@@ -1384,9 +1654,7 @@ export async function createReturn(
           );
         }
         const qtyMilli = toMilliUnits(reqItem.quantity);
-        const prevQty =
-          (alreadyReturned.get(reqItem.saleLineId) ?? 0) +
-          (requestedPerLine.get(reqItem.saleLineId) ?? 0);
+        const prevQty = alreadyReturnedQty.get(reqItem.saleLineId) ?? 0;
         if (prevQty + qtyMilli > saleLine.qtyMilli) {
           throw new AppError(
             `Return quantity exceeds remaining returnable quantity for ${saleLine.name}.`,
@@ -1394,21 +1662,30 @@ export async function createReturn(
             'RETURN_QTY_EXCEEDED',
           );
         }
-        requestedPerLine.set(
-          reqItem.saleLineId,
-          (requestedPerLine.get(reqItem.saleLineId) ?? 0) + qtyMilli,
-        );
 
-        const refundLineTotalMinor = Number(
-          roundDivHalfUp(
-            BigInt(saleLine.lineTotalMinor) * BigInt(qtyMilli),
-            BigInt(saleLine.qtyMilli),
-          ),
-        );
+        const prevMinor = alreadyReturnedMinor.get(reqItem.saleLineId) ?? 0;
+        const prevTax = alreadyReturnedTax.get(reqItem.saleLineId) ?? 0;
         const lineTaxMinor = saleLine.cgstMinor + saleLine.sgstMinor + saleLine.igstMinor;
-        const refundTaxMinor = Number(
-          roundDivHalfUp(BigInt(lineTaxMinor) * BigInt(qtyMilli), BigInt(saleLine.qtyMilli)),
-        );
+
+        const refundLineTotalMinor = computeProportionalReturnMinor({
+          originalMinor: saleLine.lineTotalMinor,
+          alreadyReturnedMinor: prevMinor,
+          originalQtyMilli: saleLine.qtyMilli,
+          alreadyReturnedQtyMilli: prevQty,
+          returnQtyMilli: qtyMilli,
+        });
+        const refundTaxMinor = computeProportionalReturnMinor({
+          originalMinor: lineTaxMinor,
+          alreadyReturnedMinor: prevTax,
+          originalQtyMilli: saleLine.qtyMilli,
+          alreadyReturnedQtyMilli: prevQty,
+          returnQtyMilli: qtyMilli,
+        });
+
+        alreadyReturnedQty.set(reqItem.saleLineId, prevQty + qtyMilli);
+        alreadyReturnedMinor.set(reqItem.saleLineId, prevMinor + refundLineTotalMinor);
+        alreadyReturnedTax.set(reqItem.saleLineId, prevTax + refundTaxMinor);
+
         totalRefundMinor += refundLineTotalMinor;
         totalTaxReversalMinor += refundTaxMinor;
 
@@ -1424,7 +1701,129 @@ export async function createReturn(
         };
       });
 
+      // 5. Compute & validate refund / Khata allocation BEFORE writing Return or stock movements
+      let khataAdjustmentMinor = 0;
+      let excessPayoutMinor = 0;
+      let excessPayoutMethod: Exclude<CreateReturnRequest['refundMethod'], undefined> | null = null;
+      let excessAdvanceMinor = 0;
+
+      if (linkedReceivable && totalRefundMinor > 0) {
+        const checkoutCollectedMinor = salePayments
+          .filter(
+            (p) =>
+              p.method !== 'CREDIT' &&
+              p.status !== 'FAILED' &&
+              p.status !== 'CANCELLED' &&
+              p.status !== 'INITIATED' &&
+              p.status !== 'PENDING',
+          )
+          .reduce((acc, p) => acc + p.amountMinor, 0);
+        const totalCollectedPaidMinor = checkoutCollectedMinor + linkedReceivable.paidMinor;
+        const priorNonKhataRefundedMinor = priorRefunds
+          .filter((r) => r.method !== 'KHATA_ADJUSTMENT')
+          .reduce((acc, r) => acc + r.amountMinor, 0);
+
+        const wantsAdvance =
+          input.excessRefundSettlement === 'CUSTOMER_ADVANCE' ||
+          input.refundMethod === 'CUSTOMER_ADVANCE';
+        const wantsCashOrManualPayout =
+          input.refundMethod !== undefined &&
+          input.refundMethod !== 'KHATA_ADJUSTMENT' &&
+          input.refundMethod !== 'CUSTOMER_ADVANCE';
+
+        const alloc = calculateCreditReturnAllocation({
+          totalReturnMinor: totalRefundMinor,
+          receivableOutstandingMinor: linkedReceivable.outstandingMinor,
+          totalCollectedPaidMinor,
+          priorNonKhataRefundedMinor,
+          excessSettlement: wantsAdvance ? 'CUSTOMER_ADVANCE' : 'ORIGINAL_METHOD',
+        });
+
+        khataAdjustmentMinor = alloc.khataAdjustmentMinor;
+
+        if (wantsCashOrManualPayout) {
+          if (alloc.remainingEligibleMinor <= 0) {
+            throw new AppError(
+              'Outstanding Khata receivable must be reduced first; no cash or manual refund is eligible for this return.',
+              409,
+              'REFUND_EXCEEDS_PAID',
+            );
+          }
+          if (!roleHasPermission(actorRole, 'pos.refunds.process')) {
+            throw new AppError(
+              'You do not have permission to process refunds.',
+              403,
+              'INSUFFICIENT_PERMISSION',
+            );
+          }
+          excessPayoutMinor = alloc.originalRefundPayoutMinor;
+          excessPayoutMethod = input.refundMethod!;
+        } else if (wantsAdvance) {
+          if (alloc.remainingEligibleMinor <= 0) {
+            throw new AppError(
+              'No excess amount remains after reducing the outstanding Khata receivable; no customer advance can be created.',
+              409,
+              'REFUND_EXCEEDS_PAID',
+            );
+          }
+          if (!roleHasPermission(actorRole, 'pos.refunds.process')) {
+            throw new AppError(
+              'You do not have permission to create customer advances.',
+              403,
+              'INSUFFICIENT_PERMISSION',
+            );
+          }
+          excessAdvanceMinor = alloc.customerAdvanceCreatedMinor;
+        }
+      } else if (!linkedReceivable && input.refundMethod && totalRefundMinor > 0) {
+        if (input.refundMethod === 'KHATA_ADJUSTMENT') {
+          throw new AppError(
+            'KHATA_ADJUSTMENT is only allowed for returns against credit-funded sales.',
+            400,
+            'VALIDATION_ERROR',
+          );
+        }
+        if (!roleHasPermission(actorRole, 'pos.refunds.process')) {
+          throw new AppError(
+            'You do not have permission to process refunds or create customer advances.',
+            403,
+            'INSUFFICIENT_PERMISSION',
+          );
+        }
+        if (input.refundMethod === 'CUSTOMER_ADVANCE') {
+          if (!saleCustomerId) {
+            throw new AppError(
+              'A linked customer is required to convert a refund into customer advance.',
+              400,
+              'CUSTOMER_REQUIRED_FOR_CREDIT',
+            );
+          }
+          const priorRefundSum = priorRefunds.reduce((acc, r) => acc + r.amountMinor, 0);
+          if (priorRefundSum + totalRefundMinor > sale.grandTotalMinor) {
+            throw new AppError(
+              'Total refunds cannot exceed the original sale grand total.',
+              409,
+              'REFUND_EXCEEDS_PAID',
+            );
+          }
+          excessAdvanceMinor = totalRefundMinor;
+        } else {
+          const priorRefundSum = priorRefunds.reduce((acc, r) => acc + r.amountMinor, 0);
+          if (priorRefundSum + totalRefundMinor > sale.grandTotalMinor) {
+            throw new AppError(
+              'Total refunds cannot exceed the original sale grand total.',
+              409,
+              'REFUND_EXCEEDS_PAID',
+            );
+          }
+          excessPayoutMinor = totalRefundMinor;
+          excessPayoutMethod = input.refundMethod;
+        }
+      }
+
+      // 6. Increment RET counter & persist immutable Return
       const now = new Date();
+      const issueDate = todayIstDateOnly(now);
       const fy = getIndianFinancialYearCode(now);
       const retSeq = await nextSequence(shopId, fy, 'RET', session);
       const returnNumber = formatInvoiceNumber('RET', fy, retSeq);
@@ -1432,17 +1831,18 @@ export async function createReturn(
       const [createdReturn] = await ReturnModel.create(
         [
           {
-            shopId: new mongoose.Types.ObjectId(shopId),
+            shopId: shopObjId,
             saleId: sale._id,
             invoiceId: sale.invoiceId,
             returnNumber,
-            processedByUserId: new mongoose.Types.ObjectId(actorUserId),
+            processedByUserId: actorObjId,
             items: returnItems,
             reasonCode: input.reasonCode,
             notes: input.notes ?? null,
             totalRefundMinor,
             totalTaxReversalMinor,
             idempotencyKey: effectiveKey,
+            requestHash: returnRequestHash,
           },
         ],
         { session },
@@ -1452,7 +1852,7 @@ export async function createReturn(
         throw new Error('Failed to create return record.');
       }
 
-      // Restock ONLY eligible sellable items; damaged goods NEVER increase sellable stock.
+      // 7. Restock ONLY eligible sellable items (sorted deterministically by productId ASC)
       const restockItems = returnItems
         .map((item, idx) => ({ item, idx }))
         .filter((x) => x.item.restockable && x.item.condition === 'SELLABLE')
@@ -1475,58 +1875,158 @@ export async function createReturn(
         });
       }
 
-      // Optional inline refund payout inside the same transaction
-      let createdRefund: RefundDocument | null = null;
-      if (input.refundMethod && totalRefundMinor > 0) {
-        const priorRefunds = await RefundModel.find(
-          { shopId, saleId: sale._id, status: { $ne: 'FAILED' } },
-          null,
+      // 8. Apply Priority 1 Khata adjustment + Priority 2 excess payout/advance
+      const createdRefunds: RefundDocument[] = [];
+
+      if (khataAdjustmentMinor > 0 && linkedReceivable && saleCustomerId) {
+        linkedReceivable.returnedMinor += khataAdjustmentMinor;
+        linkedReceivable.outstandingMinor -= khataAdjustmentMinor;
+        const settled =
+          linkedReceivable.paidMinor +
+          linkedReceivable.returnedMinor +
+          linkedReceivable.adjustedDownMinor;
+        linkedReceivable.status =
+          linkedReceivable.outstandingMinor === 0
+            ? 'SETTLED'
+            : settled > 0
+              ? 'PARTIALLY_PAID'
+              : 'OPEN';
+        await linkedReceivable.save({ session });
+
+        await CustomerLedgerEntryModel.create(
+          [
+            {
+              shopId: shopObjId,
+              customerId: saleCustomerId,
+              entryType: 'SALES_RETURN',
+              direction: 'CREDIT_RECEIVABLE',
+              signedAmountMinor: -khataAdjustmentMinor,
+              currency: 'INR',
+              entryDate: issueDate,
+              sourceDocType: 'RETURN',
+              sourceDocId: createdReturn._id,
+              sourceDocRef: returnNumber,
+              notes: input.notes ?? `Sales return adjustment ${returnNumber}`,
+              createdBy: actorObjId,
+            },
+          ],
           { session },
-        ).lean();
-        const priorRefundSum = priorRefunds.reduce((acc, r) => acc + r.amountMinor, 0);
-        if (priorRefundSum + totalRefundMinor > sale.grandTotalMinor) {
-          throw new AppError(
-            'Total refunds cannot exceed the original sale grand total.',
-            409,
-            'REFUND_EXCEEDS_PAID',
-          );
+        );
+
+        const [khataRefDoc] = await RefundModel.create(
+          [
+            {
+              shopId: shopObjId,
+              saleId: sale._id,
+              returnId: createdReturn._id,
+              paymentId: null,
+              refundReference: `REF-${returnNumber}-KHATA`,
+              method: 'KHATA_ADJUSTMENT',
+              status: 'APPLIED_TO_KHATA',
+              amountMinor: khataAdjustmentMinor,
+              externalRef: null,
+              processedByUserId: actorObjId,
+              idempotencyKey: `${effectiveKey}:khata`,
+              processedAt: now,
+            },
+          ],
+          { session },
+        );
+        if (khataRefDoc) {
+          createdRefunds.push(khataRefDoc.toObject() as RefundDocument);
         }
+      }
+
+      if (excessAdvanceMinor > 0 && saleCustomerId) {
+        await createReturnAdvancePaymentInSession({
+          shopId: shopObjId,
+          customerId: saleCustomerId,
+          amountMinor: excessAdvanceMinor,
+          paymentDate: issueDate,
+          returnNumber,
+          notes: input.notes ?? null,
+          idempotencyKey: `${effectiveKey}:ret-advance`,
+          requestHash: returnRequestHash,
+          actorUserId: actorObjId,
+          session,
+        });
+
+        const [advRefDoc] = await RefundModel.create(
+          [
+            {
+              shopId: shopObjId,
+              saleId: sale._id,
+              returnId: createdReturn._id,
+              paymentId: null,
+              refundReference: `REF-${returnNumber}-ADV`,
+              method: 'CUSTOMER_ADVANCE',
+              status: 'APPLIED_TO_KHATA',
+              amountMinor: excessAdvanceMinor,
+              externalRef: null,
+              processedByUserId: actorObjId,
+              idempotencyKey: `${effectiveKey}:advance`,
+              processedAt: now,
+            },
+          ],
+          { session },
+        );
+        if (advRefDoc) {
+          createdRefunds.push(advRefDoc.toObject() as RefundDocument);
+        }
+      } else if (excessPayoutMinor > 0 && excessPayoutMethod) {
         const [refDoc] = await RefundModel.create(
           [
             {
-              shopId: new mongoose.Types.ObjectId(shopId),
+              shopId: shopObjId,
               saleId: sale._id,
               returnId: createdReturn._id,
               paymentId: null,
               refundReference: `REF-${returnNumber}`,
-              method: input.refundMethod,
-              status: input.refundMethod === 'CASH' ? 'SUCCEEDED' : 'RECORDED_MANUAL',
-              amountMinor: totalRefundMinor,
+              method: excessPayoutMethod,
+              status: excessPayoutMethod === 'CASH' ? 'SUCCEEDED' : 'RECORDED_MANUAL',
+              amountMinor: excessPayoutMinor,
               externalRef: input.refundReference ?? null,
-              processedByUserId: new mongoose.Types.ObjectId(actorUserId),
+              processedByUserId: actorObjId,
               idempotencyKey: `${effectiveKey}:refund`,
               processedAt: now,
             },
           ],
           { session },
         );
-        createdRefund = refDoc ? (refDoc.toObject() as RefundDocument) : null;
+        if (refDoc) {
+          createdRefunds.push(refDoc.toObject() as RefundDocument);
+        }
       }
 
       return {
         retDoc: createdReturn.toObject() as ReturnDocument,
-        refDoc: createdRefund,
+        refDocs: createdRefunds,
         replayed: false,
       };
     });
   } catch (error) {
     if ((error as { code?: number })?.code === 11000) {
-      const prior = await ReturnModel.findOne({ shopId, idempotencyKey: effectiveKey }).lean();
-      if (prior && prior.saleId.toString() === saleId) {
-        const ref = await RefundModel.findOne({ shopId, returnId: prior._id }).lean();
+      const prior = await ReturnModel.findOne({
+        shopId: shopObjId,
+        idempotencyKey: effectiveKey,
+      }).lean();
+      if (prior) {
+        if (
+          prior.saleId.toString() !== saleId ||
+          (prior.requestHash && prior.requestHash !== returnRequestHash)
+        ) {
+          throw new AppError(
+            'This idempotency key was already used for a different sale return.',
+            409,
+            'IDEMPOTENCY_KEY_REUSED',
+          );
+        }
+        const refs = await RefundModel.find({ shopId: shopObjId, returnId: prior._id })
+          .sort({ processedAt: 1, _id: 1 })
+          .lean();
         txResult = {
           retDoc: prior as ReturnDocument,
-          refDoc: (ref as RefundDocument) ?? null,
+          refDocs: refs as RefundDocument[],
           replayed: true,
         };
       } else {
@@ -1539,10 +2039,13 @@ export async function createReturn(
 
   const actor = await UserModel.findById(actorUserId).lean();
   const actorName = actor?.name ?? 'User';
+  const refundDtos = txResult.refDocs.map((d) => toRefundDto(d, actorName));
+  const primary = pickPrimaryRefund(txResult.refDocs);
   return {
     replayed: txResult.replayed,
     returnRecord: toReturnDto(txResult.retDoc, actorName),
-    refundRecord: txResult.refDoc ? toRefundDto(txResult.refDoc, actorName) : null,
+    refundRecord: primary ? toRefundDto(primary, actorName) : null,
+    refunds: refundDtos,
   };
 }
 
@@ -1555,42 +2058,89 @@ export async function createRefund(
   if (!isObjectId(returnId)) {
     throw new AppError('Return not found.', 404, 'NOT_FOUND');
   }
+  const shopObjId = new mongoose.Types.ObjectId(shopId);
+  const returnObjId = new mongoose.Types.ObjectId(returnId);
+  const actorObjId = new mongoose.Types.ObjectId(actorUserId);
   const effectiveKey = input.idempotencyKey?.trim() || crypto.randomUUID();
+  const expectedRef = input.externalRef ?? null;
+
+  const assertRefundReplayMatch = (prior: RefundDocument) => {
+    if (
+      prior.returnId.toString() !== returnId ||
+      prior.method !== input.method ||
+      prior.amountMinor !== input.amountMinor ||
+      (prior.externalRef ?? null) !== expectedRef
+    ) {
+      throw new AppError(
+        'This idempotency key was already used for a different refund payload.',
+        409,
+        'IDEMPOTENCY_KEY_REUSED',
+      );
+    }
+  };
 
   let txResult: { doc: RefundDocument; replayed: boolean };
   try {
     txResult = await runInStrictTransaction(async (session) => {
-      const prior = await RefundModel.findOne({ shopId, idempotencyKey: effectiveKey }, null, {
-        session,
-      }).lean();
+      const prior = await RefundModel.findOne(
+        { shopId: shopObjId, idempotencyKey: effectiveKey },
+        null,
+        { session },
+      ).lean();
       if (prior) {
-        if (prior.returnId.toString() !== returnId) {
-          throw new AppError(
-            'This idempotency key was already used for a different refund.',
-            409,
-            'IDEMPOTENCY_KEY_REUSED',
-          );
-        }
+        assertRefundReplayMatch(prior as RefundDocument);
         return { doc: prior as RefundDocument, replayed: true };
       }
 
-      const ret = await ReturnModel.findOne({ _id: returnId, shopId }, null, { session }).lean();
+      const ret = await ReturnModel.findOne({ _id: returnObjId, shopId: shopObjId }, null, {
+        session,
+      }).lean();
       if (!ret) {
         throw new AppError('Return not found.', 404, 'NOT_FOUND');
       }
-      const sale = await SaleModel.findOne({ _id: ret.saleId, shopId }, null, { session }).lean();
+      const sale = await SaleModel.findOne({ _id: ret.saleId, shopId: shopObjId }, null, {
+        session,
+      }).lean();
       if (!sale) {
         throw new AppError('Original sale not found.', 404, 'NOT_FOUND');
       }
 
-      const [retRefunds, saleRefunds] = await Promise.all([
-        RefundModel.find({ shopId, returnId: ret._id, status: { $ne: 'FAILED' } }, null, {
+      // Lock customer BEFORE re-reading receivable/payments/refunds when customer-linked
+      const saleCustomerId = sale.customerId ?? null;
+      if (saleCustomerId) {
+        await lockCustomerInSession({
+          shopId: shopObjId,
+          customerId: saleCustomerId,
+          session,
+        });
+      }
+
+      const [retRefunds, saleRefunds, linkedReceivable, salePayments] = await Promise.all([
+        RefundModel.find(
+          { shopId: shopObjId, returnId: ret._id, status: { $ne: 'FAILED' } },
+          null,
+          { session },
+        ).lean(),
+        RefundModel.find({ shopId: shopObjId, saleId: sale._id, status: { $ne: 'FAILED' } }, null, {
           session,
         }).lean(),
-        RefundModel.find({ shopId, saleId: sale._id, status: { $ne: 'FAILED' } }, null, {
-          session,
-        }).lean(),
+        saleCustomerId
+          ? CustomerReceivableModel.findOne(
+              { shopId: shopObjId, sourceType: 'SALE', sourceDocId: sale._id },
+              null,
+              { session },
+            ).exec()
+          : Promise.resolve(null),
+        PaymentModel.find({ shopId: shopObjId, saleId: sale._id }, null, { session }).lean(),
       ]);
+
+      if (
+        linkedReceivable &&
+        (!saleCustomerId || linkedReceivable.customerId.toString() !== saleCustomerId.toString())
+      ) {
+        throw new AppError('Linked receivable does not match the sale customer.', 404, 'NOT_FOUND');
+      }
+
       const retRefundedSum = retRefunds.reduce((a, r) => a + r.amountMinor, 0);
       const saleRefundedSum = saleRefunds.reduce((a, r) => a + r.amountMinor, 0);
 
@@ -1605,11 +2155,133 @@ export async function createRefund(
         );
       }
 
+      const now = new Date();
+      const issueDate = todayIstDateOnly(now);
+
+      if (input.method === 'KHATA_ADJUSTMENT') {
+        if (!linkedReceivable || !saleCustomerId) {
+          throw new AppError(
+            'KHATA_ADJUSTMENT is only allowed for returns against credit-funded sales.',
+            400,
+            'VALIDATION_ERROR',
+          );
+        }
+        if (input.amountMinor > linkedReceivable.outstandingMinor) {
+          throw new AppError(
+            'Khata adjustment exceeds the remaining outstanding receivable amount.',
+            409,
+            'REFUND_EXCEEDS_PAID',
+          );
+        }
+
+        linkedReceivable.returnedMinor += input.amountMinor;
+        linkedReceivable.outstandingMinor -= input.amountMinor;
+        const settled =
+          linkedReceivable.paidMinor +
+          linkedReceivable.returnedMinor +
+          linkedReceivable.adjustedDownMinor;
+        linkedReceivable.status =
+          linkedReceivable.outstandingMinor === 0
+            ? 'SETTLED'
+            : settled > 0
+              ? 'PARTIALLY_PAID'
+              : 'OPEN';
+        await linkedReceivable.save({ session });
+
+        await CustomerLedgerEntryModel.create(
+          [
+            {
+              shopId: shopObjId,
+              customerId: saleCustomerId,
+              entryType: 'SALES_RETURN',
+              direction: 'CREDIT_RECEIVABLE',
+              signedAmountMinor: -input.amountMinor,
+              currency: 'INR',
+              entryDate: issueDate,
+              sourceDocType: 'RETURN',
+              sourceDocId: ret._id,
+              sourceDocRef: ret.returnNumber,
+              notes: `Standalone Khata return adjustment ${ret.returnNumber}`,
+              createdBy: actorObjId,
+            },
+          ],
+          { session },
+        );
+      } else {
+        // Standalone non-Khata refund or CUSTOMER_ADVANCE: cannot bypass Priority 1 Khata reduction!
+        if (linkedReceivable) {
+          if (linkedReceivable.outstandingMinor > 0) {
+            throw new AppError(
+              'Outstanding Khata receivable must be reduced before issuing a non-Khata refund or customer advance.',
+              409,
+              'REFUND_EXCEEDS_PAID',
+            );
+          }
+
+          const checkoutCollectedMinor = salePayments
+            .filter(
+              (p) =>
+                p.method !== 'CREDIT' &&
+                p.status !== 'FAILED' &&
+                p.status !== 'CANCELLED' &&
+                p.status !== 'INITIATED' &&
+                p.status !== 'PENDING',
+            )
+            .reduce((acc, p) => acc + p.amountMinor, 0);
+          const totalCollectedPaidMinor = checkoutCollectedMinor + linkedReceivable.paidMinor;
+          const priorNonKhataRefundedMinor = saleRefunds
+            .filter((r) => r.method !== 'KHATA_ADJUSTMENT')
+            .reduce((acc, r) => acc + r.amountMinor, 0);
+
+          if (priorNonKhataRefundedMinor + input.amountMinor > totalCollectedPaidMinor) {
+            throw new AppError(
+              'Refund exceeds genuinely collected non-credit payment amount.',
+              409,
+              'REFUND_EXCEEDS_PAID',
+            );
+          }
+        }
+
+        if (input.method === 'CUSTOMER_ADVANCE') {
+          if (!saleCustomerId) {
+            throw new AppError(
+              'A linked customer is required to convert a refund into customer advance.',
+              400,
+              'CUSTOMER_REQUIRED_FOR_CREDIT',
+            );
+          }
+          await createReturnAdvancePaymentInSession({
+            shopId: shopObjId,
+            customerId: saleCustomerId,
+            amountMinor: input.amountMinor,
+            paymentDate: issueDate,
+            returnNumber: ret.returnNumber,
+            notes: input.externalRef ?? null,
+            idempotencyKey: `${effectiveKey}:ret-advance`,
+            requestHash: canonicalHash({
+              returnId,
+              method: input.method,
+              amountMinor: input.amountMinor,
+              externalRef: expectedRef,
+            }),
+            actorUserId: actorObjId,
+            session,
+          });
+        }
+      }
+
+      const refStatus =
+        input.method === 'KHATA_ADJUSTMENT' || input.method === 'CUSTOMER_ADVANCE'
+          ? 'APPLIED_TO_KHATA'
+          : input.method === 'CASH'
+            ? 'SUCCEEDED'
+            : 'RECORDED_MANUAL';
+
       const refNum = `REF-${ret.returnNumber}-${retRefunds.length + 1}`;
       const [created] = await RefundModel.create(
         [
           {
-            shopId: new mongoose.Types.ObjectId(shopId),
+            shopId: shopObjId,
             saleId: sale._id,
             returnId: ret._id,
             paymentId:
@@ -1618,12 +2290,12 @@ export async function createRefund(
                 : null,
             refundReference: refNum,
             method: input.method,
-            status: input.method === 'CASH' ? 'SUCCEEDED' : 'RECORDED_MANUAL',
+            status: refStatus,
             amountMinor: input.amountMinor,
-            externalRef: input.externalRef ?? null,
-            processedByUserId: new mongoose.Types.ObjectId(actorUserId),
+            externalRef: expectedRef,
+            processedByUserId: actorObjId,
             idempotencyKey: effectiveKey,
-            processedAt: new Date(),
+            processedAt: now,
           },
         ],
         { session },
@@ -1636,8 +2308,12 @@ export async function createRefund(
     });
   } catch (error) {
     if ((error as { code?: number })?.code === 11000) {
-      const prior = await RefundModel.findOne({ shopId, idempotencyKey: effectiveKey }).lean();
-      if (prior && prior.returnId.toString() === returnId) {
+      const prior = await RefundModel.findOne({
+        shopId: shopObjId,
+        idempotencyKey: effectiveKey,
+      }).lean();
+      if (prior) {
+        assertRefundReplayMatch(prior as RefundDocument);
         txResult = { doc: prior as RefundDocument, replayed: true };
       } else {
         throw error;
@@ -1711,31 +2387,63 @@ export async function listPayments(
     PaymentModel.find(
       actorRole === 'CASHIER' ? { shopId, recordedByUserId: actorUserId } : { shopId },
     ).lean(),
-    RefundModel.find({ shopId, status: { $ne: 'FAILED' } }).lean(),
+    RefundModel.find(
+      actorRole === 'CASHIER'
+        ? { shopId, processedByUserId: actorUserId, status: { $ne: 'FAILED' } }
+        : { shopId, status: { $ne: 'FAILED' } },
+    ).lean(),
   ]);
 
-  const summary: PaymentLedgerSummaryDto = {
-    totalSalesMinor: 0,
-    cashMinor: 0,
-    upiMinor: 0,
-    cardMinor: 0,
-    creditMinor: 0,
-    refundsMinor: allRefunds.reduce((acc, r) => acc + r.amountMinor, 0),
-    pendingMinor: 0,
-  };
+  let cashBig = 0n;
+  let upiBig = 0n;
+  let cardBig = 0n;
+  let creditBig = 0n;
+  let pendingBig = 0n;
 
   for (const p of allShopPayments) {
     if (p.status === 'PENDING' || p.status === 'INITIATED') {
-      summary.pendingMinor += p.amountMinor;
+      pendingBig += BigInt(p.amountMinor);
       continue;
     }
     if (p.status === 'FAILED' || p.status === 'CANCELLED') continue;
-    summary.totalSalesMinor += p.amountMinor;
-    if (p.method === 'CASH') summary.cashMinor += p.amountMinor;
-    if (p.method === 'UPI') summary.upiMinor += p.amountMinor;
-    if (p.method === 'CARD') summary.cardMinor += p.amountMinor;
-    if (p.method === 'CREDIT') summary.creditMinor += p.amountMinor;
+    const amt = BigInt(p.amountMinor);
+    if (p.method === 'CASH') cashBig += amt;
+    if (p.method === 'UPI') upiBig += amt;
+    if (p.method === 'CARD') cardBig += amt;
+    if (p.method === 'CREDIT') creditBig += amt;
   }
+
+  let refundPayoutsBig = 0n;
+  let khataAdjustmentsBig = 0n;
+  let customerAdvancesBig = 0n;
+  for (const r of allRefunds) {
+    const amt = BigInt(r.amountMinor);
+    if (r.method === 'KHATA_ADJUSTMENT') {
+      khataAdjustmentsBig += amt;
+    } else if (r.method === 'CUSTOMER_ADVANCE') {
+      customerAdvancesBig += amt;
+    } else {
+      refundPayoutsBig += amt;
+    }
+  }
+
+  const collectedBig = cashBig + upiBig + cardBig;
+  const totalSalesBig = collectedBig + creditBig;
+  const refundsBig = refundPayoutsBig + khataAdjustmentsBig + customerAdvancesBig;
+
+  const summary: PaymentLedgerSummaryDto = {
+    totalSalesMinor: toSafeNumberFromBigInt(totalSalesBig, 'totalSalesMinor'),
+    collectedMinor: toSafeNumberFromBigInt(collectedBig, 'collectedMinor'),
+    cashMinor: toSafeNumberFromBigInt(cashBig, 'cashMinor'),
+    upiMinor: toSafeNumberFromBigInt(upiBig, 'upiMinor'),
+    cardMinor: toSafeNumberFromBigInt(cardBig, 'cardMinor'),
+    creditMinor: toSafeNumberFromBigInt(creditBig, 'creditMinor'),
+    refundsMinor: toSafeNumberFromBigInt(refundsBig, 'refundsMinor'),
+    refundPayoutsMinor: toSafeNumberFromBigInt(refundPayoutsBig, 'refundPayoutsMinor'),
+    khataAdjustmentsMinor: toSafeNumberFromBigInt(khataAdjustmentsBig, 'khataAdjustmentsMinor'),
+    customerAdvancesMinor: toSafeNumberFromBigInt(customerAdvancesBig, 'customerAdvancesMinor'),
+    pendingMinor: toSafeNumberFromBigInt(pendingBig, 'pendingMinor'),
+  };
 
   const actorIds = [...new Set(payments.map((p) => p.recordedByUserId.toString()))];
   const actors = await UserModel.find({ _id: { $in: actorIds } }).lean();
@@ -1772,17 +2480,15 @@ export async function exportPaymentsCsv(shopId: string): Promise<string> {
 
   const rows = payments.map((p) =>
     [
-      p.paidAt.toISOString(),
-      p.invoiceNumber,
-      p.method,
-      p.verificationSource,
-      p.status,
-      (p.amountMinor / 100).toFixed(2),
-      p.reference ?? '',
-      actorMap.get(p.recordedByUserId.toString()) ?? 'User',
-    ]
-      .map(escapeCsvCell)
-      .join(','),
+      escapeCsvTextCell(p.paidAt.toISOString()),
+      escapeCsvTextCell(p.invoiceNumber),
+      escapeCsvTextCell(p.method),
+      escapeCsvTextCell(p.verificationSource),
+      escapeCsvTextCell(p.status),
+      formatPaiseAsDecimalInr(p.amountMinor),
+      escapeCsvTextCell(p.reference ?? ''),
+      escapeCsvTextCell(actorMap.get(p.recordedByUserId.toString()) ?? 'User'),
+    ].join(','),
   );
 
   return [header, ...rows].join('\n');

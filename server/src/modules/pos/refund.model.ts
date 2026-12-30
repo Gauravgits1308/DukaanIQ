@@ -9,12 +9,19 @@ const refundSchema = new Schema(
     refundReference: { type: String, required: true, trim: true, maxlength: 64 },
     method: {
       type: String,
-      enum: ['CASH', 'UPI_MANUAL', 'CARD_MANUAL', 'PROVIDER_REFUND'],
+      enum: [
+        'CASH',
+        'UPI_MANUAL',
+        'CARD_MANUAL',
+        'PROVIDER_REFUND',
+        'KHATA_ADJUSTMENT',
+        'CUSTOMER_ADVANCE',
+      ],
       required: true,
     },
     status: {
       type: String,
-      enum: ['INITIATED', 'SUCCEEDED', 'RECORDED_MANUAL', 'FAILED'],
+      enum: ['INITIATED', 'SUCCEEDED', 'RECORDED_MANUAL', 'APPLIED_TO_KHATA', 'FAILED'],
       required: true,
     },
     amountMinor: { type: Number, required: true, min: 1 },

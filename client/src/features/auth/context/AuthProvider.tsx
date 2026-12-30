@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   AuthSessionResponse,
@@ -14,6 +15,7 @@ import { AuthContext, type AuthStatus } from './authContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Access token is kept strictly in memory (never localStorage/sessionStorage).
+  const queryClient = useQueryClient();
   const accessTokenRef = useRef<string | null>(null);
   const inflightRefreshRef = useRef<Promise<string | null> | null>(null);
   const didBootstrapRef = useRef(false);
@@ -24,10 +26,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearAuth = useCallback(() => {
     accessTokenRef.current = null;
+    queryClient.clear();
     setUser(null);
     setMemberships([]);
     setStatus('unauthenticated');
-  }, []);
+  }, [queryClient]);
 
   const applySession = useCallback((session: AuthSessionResponse) => {
     accessTokenRef.current = session.accessToken;
