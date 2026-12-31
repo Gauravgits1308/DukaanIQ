@@ -157,6 +157,7 @@ purchaseInvoiceSchema.index(
 );
 purchaseInvoiceSchema.index({ shopId: 1, supplierId: 1, status: 1, paymentStatus: 1, dueDate: 1 });
 purchaseInvoiceSchema.index({ shopId: 1, status: 1, dueDate: 1 });
+purchaseInvoiceSchema.index({ shopId: 1, status: 1, invoiceDate: 1 });
 
 purchaseInvoiceSchema.pre('validate', function () {
   if (this.supplierSnapshot.supplierId.toString() !== this.supplierId.toString()) {

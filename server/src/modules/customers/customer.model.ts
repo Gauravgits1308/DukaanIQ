@@ -156,6 +156,7 @@ customerSchema.index(
 // Non-unique index for duplicate-contact warning lookup.
 customerSchema.index({ shopId: 1, phone: 1 });
 customerSchema.index({ shopId: 1, status: 1, name: 1 });
+customerSchema.index({ shopId: 1, createdAt: -1 });
 
 customerSchema.pre('validate', function () {
   if (this.openingBalanceMinor > 0) {

@@ -50,6 +50,68 @@ const shopSchema = new Schema(
     currency: { type: String, enum: ['INR'], default: 'INR', required: true },
     openingHours: { type: String, trim: true, default: '07:00 AM - 10:00 PM', required: true },
     weeklySchedule: { type: String, trim: true, default: 'Open all 7 days', required: true },
+    // Additive Phase 22A preference sub-objects (safe defaults preserve older Shop documents).
+    regionalSettings: {
+      type: new Schema(
+        {
+          defaultLanguage: { type: String, enum: ['en', 'hi'], default: 'en', required: true },
+        },
+        { _id: false },
+      ),
+      default: () => ({ defaultLanguage: 'en' }),
+    },
+    billingSettings: {
+      type: new Schema(
+        {
+          invoiceDisplayName: { type: String, trim: true, default: null, maxlength: 120 },
+          invoiceFooter: { type: String, trim: true, default: null, maxlength: 240 },
+          showGstinOnInvoice: { type: Boolean, default: true, required: true },
+          showPhoneOnInvoice: { type: Boolean, default: true, required: true },
+        },
+        { _id: false },
+      ),
+      default: () => ({
+        invoiceDisplayName: null,
+        invoiceFooter: null,
+        showGstinOnInvoice: true,
+        showPhoneOnInvoice: true,
+      }),
+    },
+    inventorySettings: {
+      type: new Schema(
+        {
+          defaultLowStockThresholdMilli: {
+            type: Number,
+            default: 5000,
+            min: 0,
+            max: 1_000_000_000,
+            required: true,
+            validate: {
+              validator: Number.isSafeInteger,
+              message: 'defaultLowStockThresholdMilli must be a safe integer.',
+            },
+          },
+          expiryTrackingEnabled: { type: Boolean, default: false, required: true },
+          expiryHintLeadDays: {
+            type: Number,
+            default: 30,
+            min: 1,
+            max: 365,
+            required: true,
+            validate: {
+              validator: Number.isSafeInteger,
+              message: 'expiryHintLeadDays must be a safe integer.',
+            },
+          },
+        },
+        { _id: false },
+      ),
+      default: () => ({
+        defaultLowStockThresholdMilli: 5000,
+        expiryTrackingEnabled: false,
+        expiryHintLeadDays: 30,
+      }),
+    },
     onboardingStatus: {
       type: String,
       enum: ['INCOMPLETE', 'COMPLETED'],

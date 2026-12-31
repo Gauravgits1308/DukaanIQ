@@ -1252,38 +1252,40 @@ export async function getInventoryOverview(shopId: string): Promise<InventoryOve
   const unitMap = new Map(units.map((u) => [u._id.toString(), u.code]));
   const balMap = new Map(balances.map((b) => [b.productId.toString(), b.quantityMilli]));
 
-  let totalStockMilli = 0;
-  let totalCostValueMinor = 0;
-  let totalRetailValueMinor = 0;
+  let totalStockMilliBig = 0n;
+  let totalCostValueBig = 0n;
+  let totalRetailValueBig = 0n;
   let lowStockCount = 0;
   let outOfStockCount = 0;
 
   const catAgg = new Map<
     string,
-    { name: string; count: number; unitsMilli: number; valueMinor: number }
+    { name: string; count: number; unitsMilli: bigint; valueMinor: bigint }
   >();
   const lowStockItems: LowStockItemDto[] = [];
 
   for (const product of products) {
     const qtyMilli = balMap.get(product._id.toString()) ?? 0;
-    totalStockMilli += qtyMilli;
+    const qtyBig = BigInt(qtyMilli);
+    totalStockMilliBig += qtyBig;
 
-    const costValue = Math.round((product.purchasePriceMinor * qtyMilli) / 1000);
-    const retailValue = Math.round((product.sellingPriceMinor * qtyMilli) / 1000);
-    totalCostValueMinor += costValue;
-    totalRetailValueMinor += retailValue;
+    // Exact BigInt half-up valuation (integer paise, no floating-point Math.round).
+    const costValueBig = (BigInt(product.purchasePriceMinor) * qtyBig + 500n) / 1000n;
+    const retailValueBig = (BigInt(product.sellingPriceMinor) * qtyBig + 500n) / 1000n;
+    totalCostValueBig += costValueBig;
+    totalRetailValueBig += retailValueBig;
 
     const catKey = product.categoryId.toString();
     const catName = catMap.get(catKey) ?? 'Uncategorized';
     const existingCat = catAgg.get(catKey) ?? {
       name: catName,
       count: 0,
-      unitsMilli: 0,
-      valueMinor: 0,
+      unitsMilli: 0n,
+      valueMinor: 0n,
     };
     existingCat.count += 1;
-    existingCat.unitsMilli += qtyMilli;
-    existingCat.valueMinor += costValue;
+    existingCat.unitsMilli += qtyBig;
+    existingCat.valueMinor += costValueBig;
     catAgg.set(catKey, existingCat);
 
     if (product.isActive) {
@@ -1319,21 +1321,28 @@ export async function getInventoryOverview(shopId: string): Promise<InventoryOve
     }
   }
 
+  const toSafeNonNegativeInt = (v: bigint, label: string): number => {
+    if (v < 0n || v > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new AppError(`${label} exceeds safe integer range.`, 500, 'INTERNAL_SERVER_ERROR');
+    }
+    return Number(v);
+  };
+
   const categoryDistribution: CategoryDistributionItemDto[] = [...catAgg.entries()]
     .map(([categoryId, data]) => ({
       categoryId,
       categoryName: data.name,
       productCount: data.count,
-      totalUnits: fromMilliUnits(data.unitsMilli),
-      inventoryValueMinor: data.valueMinor,
+      totalUnits: fromMilliUnits(toSafeNonNegativeInt(data.unitsMilli, 'Category units')),
+      inventoryValueMinor: toSafeNonNegativeInt(data.valueMinor, 'Category inventory value'),
     }))
     .sort((a, b) => b.inventoryValueMinor - a.inventoryValueMinor);
 
   return {
     totalProducts: products.length,
-    totalStockUnits: fromMilliUnits(totalStockMilli),
-    totalCostValueMinor,
-    totalRetailValueMinor,
+    totalStockUnits: fromMilliUnits(toSafeNonNegativeInt(totalStockMilliBig, 'Total stock units')),
+    totalCostValueMinor: toSafeNonNegativeInt(totalCostValueBig, 'Total cost valuation'),
+    totalRetailValueMinor: toSafeNonNegativeInt(totalRetailValueBig, 'Total retail valuation'),
     lowStockCount,
     outOfStockCount,
     // ProductBatch/expiry tracking is deferred to the expiry sub-phase; report null honestly.

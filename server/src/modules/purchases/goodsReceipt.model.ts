@@ -129,6 +129,10 @@ goodsReceiptSchema.index({ shopId: 1, idempotencyKey: 1 }, { unique: true });
 goodsReceiptSchema.index({ shopId: 1, poId: 1, receivedDate: -1 });
 goodsReceiptSchema.index({ shopId: 1, supplierId: 1, receivedDate: -1 });
 goodsReceiptSchema.index({ shopId: 1, 'items.productId': 1 });
+goodsReceiptSchema.index(
+  { shopId: 1, 'items.expiryDate': 1 },
+  { partialFilterExpression: { 'items.expiryDate': { $type: 'string' } } },
+);
 
 goodsReceiptSchema.pre('validate', function () {
   if (this.supplierSnapshot.supplierId.toString() !== this.supplierId.toString()) {

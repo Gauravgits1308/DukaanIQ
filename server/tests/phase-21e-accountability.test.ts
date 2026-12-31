@@ -319,6 +319,16 @@ describe('Phase 21E — Cashier Accountability & Operational Summaries APIs', ()
   beforeAll(async () => {
     replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     await mongoose.connect(replSet.getUri());
+    await Promise.all([
+      UserModel.init(),
+      ShopModel.init(),
+      ShopMembershipModel.init(),
+      SaleModel.init(),
+      PaymentModel.init(),
+      ReturnModel.init(),
+      RefundModel.init(),
+      InvoiceModel.init(),
+    ]);
   }, 60_000);
 
   afterAll(async () => {

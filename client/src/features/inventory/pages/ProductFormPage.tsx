@@ -12,6 +12,7 @@ import { Checkbox } from '../../../components/ui/Checkbox';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
+import { useShopSettingsQuery } from '../../settings/hooks/useShopSettings';
 import {
   createProductApi,
   getProductApi,
@@ -64,6 +65,7 @@ export function ProductFormPage() {
   const [taxInclusive, setTaxInclusive] = useState(true);
   const [openingStock, setOpeningStock] = useState('0');
   const [minStock, setMinStock] = useState('5');
+  const [minStockDirty, setMinStockDirty] = useState(false);
   const [reorderQty, setReorderQty] = useState('10');
   const [shelfLocation, setShelfLocation] = useState('');
   const [variants, setVariants] = useState<VariantDraft[]>([]);
@@ -86,6 +88,16 @@ export function ProductFormPage() {
     queryFn: () => getProductApi(shopId, productId!),
     enabled: Boolean(shopId && productId),
   });
+
+  // Apply persisted shop default low-stock threshold only for brand-new products before user edits.
+  const shopSettingsQuery = useShopSettingsQuery(isEdit ? '' : shopId);
+  useEffect(() => {
+    const defaultMilli =
+      shopSettingsQuery.data?.settings.inventorySettings.defaultLowStockThresholdMilli;
+    if (!isEdit && !minStockDirty && defaultMilli !== undefined) {
+      setMinStock(String(defaultMilli / 1000));
+    }
+  }, [isEdit, minStockDirty, shopSettingsQuery.data]);
 
   useEffect(() => {
     const p = productQuery.data;
@@ -520,7 +532,10 @@ export function ProductFormPage() {
                 step="any"
                 min="0"
                 value={minStock}
-                onChange={(e) => setMinStock(e.target.value)}
+                onChange={(e) => {
+                  setMinStockDirty(true);
+                  setMinStock(e.target.value);
+                }}
               />
               <Input
                 label={t('labels.reorderQty')}

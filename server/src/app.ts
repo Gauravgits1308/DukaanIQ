@@ -12,6 +12,7 @@ import { healthRouter } from './modules/health/health.routes.js';
 import { inventoryRouter } from './modules/inventory/inventory.routes.js';
 import { posRouter } from './modules/pos/pos.routes.js';
 import { purchasesRouter, suppliersRouter } from './modules/purchases/purchases.routes.js';
+import { reportsRouter } from './modules/reports/reports.routes.js';
 import { shopRouter } from './modules/shops/shop.routes.js';
 import { staffInvitationsRouter, staffRouter } from './modules/staff/staff.routes.js';
 
@@ -39,6 +40,7 @@ export function createApp(): express.Express {
   app.use('/api/v1/shops/:shopId/purchases', purchasesRouter);
   app.use('/api/v1/shops/:shopId/customers', customersRouter);
   app.use('/api/v1/shops/:shopId/staff', staffRouter);
+  app.use('/api/v1/shops/:shopId/reports', reportsRouter);
   app.use('/api/v1/staff-invitations', staffInvitationsRouter);
 
   app.use(notFoundHandler);

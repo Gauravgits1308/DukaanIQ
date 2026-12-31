@@ -1977,6 +1977,8 @@ export const en = {
   settings: {
     title: 'Settings',
     navLabel: 'Settings',
+    subtitle:
+      'Manage your shop profile, regional display defaults, billing preferences, and inventory configuration.',
     shopProfile: 'Shop Profile',
     gstDetails: 'Business & GST Details',
     invoiceSettings: 'Billing & Invoice Settings',
@@ -1987,6 +1989,152 @@ export const en = {
     security: 'Security & Privacy',
     dataExport: 'Data & Export',
     support: 'Help & Support',
+    tabs: {
+      general: 'General',
+      profile: 'Business Profile',
+      regional: 'Regional Preferences',
+      billing: 'Billing & GST',
+      inventory: 'Inventory Preferences',
+    },
+    access: {
+      deniedTitle: 'Settings access restricted',
+      deniedDescription: 'You do not have permission to view this shop configuration.',
+      readOnlyTitle: 'Read-only access',
+      readOnlyDescription:
+        'Only the Shop Owner can modify shop settings. You are viewing the current saved configuration.',
+    },
+    actions: {
+      edit: 'Edit',
+      view: 'View',
+      reset: 'Reset',
+      cancel: 'Cancel',
+      saveChanges: 'Save Changes',
+    },
+    messages: {
+      saved: 'Settings saved successfully.',
+      noChanges: 'No changes detected.',
+      unsaved: 'Unsaved changes',
+    },
+    errors: {
+      loadFailed: 'Could not load shop settings. Please try again.',
+      saveFailed: 'Could not save settings. Please try again.',
+    },
+    fields: {
+      shopName: 'Shop Name',
+      contactPhone: 'Contact Mobile',
+      contactEmail: 'Contact Email',
+      shopType: 'Shop Type',
+      businessCategory: 'Business Category',
+      address: 'Street Address',
+      city: 'City',
+      state: 'State / UT',
+      pincode: 'PIN Code',
+      openingHours: 'Opening Hours',
+      weeklySchedule: 'Weekly Schedule',
+      updatedAt: 'Last Updated',
+    },
+    general: {
+      ownerEditableBadge: 'Owner editable',
+      readOnlyBadge: 'Read-only',
+      fixedBadge: 'Fixed',
+      profileCardDesc: 'Shop identity, address, contact numbers, and operating hours.',
+      regionalCardDesc: 'Currency, timezone, date format, and default language preferences.',
+      billingCardDesc: 'GST configuration, invoice display name, footer, and visibility.',
+      inventoryCardDesc: 'New-product low-stock threshold default and GRN expiry hint settings.',
+      systemPoliciesTitle: 'Read-Only System Policies',
+    },
+    profile: {
+      description: 'Update your shop identity and contact information used across DukaanIQ.',
+    },
+    regional: {
+      description: 'Regional formatting standards used consistently across billing and reports.',
+      historicalNote:
+        'Display and language preferences never modify historical invoices, payments, or financial records.',
+      currencyLabel: 'Currency',
+      timezoneLabel: 'Timezone',
+      dateFormatLabel: 'Date Format',
+      numberFormatLabel: 'Number Grouping',
+      defaultLanguageLabel: 'Default Shop Language',
+      defaultLanguageHint: 'Preferred display language for shop configuration.',
+    },
+    billing: {
+      description:
+        'Configure GST registration, receipt display visibility, and invoice footer text.',
+      invoicePrefixesLabel: 'Invoice Counter Prefixes (Read-Only)',
+      invoicePrefixesHint:
+        'Sequential financial-year counters are system-managed and cannot be customized.',
+      taxConfigLabel: 'Tax Configuration',
+      gstinLabel: 'GSTIN (15 characters)',
+      noGstin: 'No GSTIN configured',
+      billingPreferenceLabel: 'Default Billing Format',
+      invoiceDisplayNameLabel: 'Invoice Display Name',
+      invoiceDisplayNameHint:
+        'Optional store display label (does not rewrite historical invoice snapshots).',
+      invoiceFooterLabel: 'Invoice Footer Message',
+      invoiceFooterHint: 'Displayed at the bottom of printed receipts and invoice previews.',
+      showGstinLabel: 'Show GSTIN on invoice and receipt previews',
+      showPhoneLabel: 'Show shop phone number on invoice and receipt previews',
+      historicalSnapshotNote:
+        'Historical invoices render strictly from their immutable sale-time shop snapshot. These presentation preferences are persisted now and require approved checkout-time snapshot fields before applying to newly issued invoices.',
+      confirmTaxTitle: 'Confirm Tax / GST Configuration Change',
+      confirmTaxDescription:
+        'Updating tax configuration or GSTIN is recorded in the immutable shop AuditLog.',
+      confirmTaxAuditNotice:
+        'This action creates a SHOP_TAX_CONFIG_UPDATED audit event. Historical invoices remain unchanged.',
+      previousTaxConfig: 'Previous tax configuration',
+      newTaxConfig: 'New tax configuration',
+      gstinWillUpdate: 'GSTIN registration value will also be updated.',
+      confirmTaxCheckbox: 'I confirm updating this shop tax/GST configuration.',
+      confirmTaxAction: 'Confirm & Save',
+    },
+    inventory: {
+      description:
+        'Configure default low-stock threshold for new products and GRN expiry hint preferences.',
+      negativeStockLabel: 'Negative Stock Policy',
+      negativeStockHint:
+        'Inventory ledger strictly prevents negative stock balances on all sales and adjustments.',
+      negativeStockReadOnly: 'Disabled — enforced by inventory system',
+      defaultThresholdLabel: 'Default Low-Stock Threshold (units)',
+      defaultThresholdHint:
+        'Pre-filled only when creating new products; existing products are not changed.',
+      expiryLeadDaysLabel: 'GRN Expiry Hint Lead Time (days)',
+      expiryLeadDaysHint:
+        'Used for batch expiry hints received via GRN (no shelf batch ledger exists yet).',
+      expiryTrackingLabel: 'Enable GRN batch expiry hint tracking preference',
+      defaultsVsExistingNote:
+        'Changes apply only as defaults for newly created products. Existing products retain their saved thresholds and stock balances.',
+      invalidThreshold: 'Enter a valid non-negative default low-stock threshold.',
+      invalidLeadDays: 'Expiry lead days must be a whole number between 1 and 365.',
+    },
+    languages: {
+      en: 'English (India)',
+      hi: 'Hindi (हिन्दी)',
+    },
+    shopTypes: {
+      KIRANA_GENERAL: 'Kirana / General Store',
+      GROCERY_SUPERMARKET: 'Grocery / Supermarket',
+      MEDICAL_PHARMACY: 'Medical / Pharmacy',
+      DAIRY_BAKERY: 'Dairy & Bakery',
+      FRUIT_VEGETABLE: 'Fruits & Vegetables',
+      OTHER_RETAIL: 'Other Retail',
+    },
+    businessCategories: {
+      GROCERIES_STAPLES: 'Groceries & Staples',
+      FMCG_PACKAGED: 'FMCG & Packaged Goods',
+      DAIRY_BEVERAGES: 'Dairy & Beverages',
+      PERSONAL_HOME_CARE: 'Personal & Home Care',
+      MIXED_GENERAL: 'Mixed General',
+    },
+    taxConfigs: {
+      NON_GST: 'Non-GST',
+      GST_REGULAR: 'GST Regular',
+      GST_COMPOSITION: 'GST Composition',
+    },
+    billingPreferences: {
+      THERMAL_WHATSAPP: 'Thermal Receipt + WhatsApp',
+      A4_GST: 'A4 GST Invoice',
+      QUICK_CASH_UPI: 'Quick Cash & UPI',
+    },
   },
   admin: {
     title: 'Super Admin',

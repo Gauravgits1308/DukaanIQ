@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { createShopRequestSchema, updateOnboardingStatusRequestSchema } from '@dukaaniq/contracts';
+import {
+  createShopRequestSchema,
+  updateOnboardingStatusRequestSchema,
+  updateShopSettingsRequestSchema,
+} from '@dukaaniq/contracts';
 import { authenticate } from '../../middleware/authenticate.js';
 import { authorize } from '../../middleware/authorize.js';
 import { requireShopMembership } from '../../middleware/requireShopMembership.js';
@@ -8,8 +12,10 @@ import {
   createShopHandler,
   getMyMembershipHandler,
   getShopHandler,
+  getShopSettingsHandler,
   listMyShopsHandler,
   updateOnboardingHandler,
+  updateShopSettingsHandler,
 } from './shop.controller.js';
 
 export const shopRouter = Router();
@@ -34,6 +40,23 @@ shopRouter.patch(
   authorize('shop.update'),
   validateBody(updateOnboardingStatusRequestSchema),
   updateOnboardingHandler,
+);
+
+shopRouter.get(
+  '/:shopId/settings',
+  authenticate,
+  requireShopMembership,
+  authorize('shop.read'),
+  getShopSettingsHandler,
+);
+
+shopRouter.patch(
+  '/:shopId/settings',
+  authenticate,
+  requireShopMembership,
+  authorize('shop.update'),
+  validateBody(updateShopSettingsRequestSchema),
+  updateShopSettingsHandler,
 );
 
 // RBAC probe routes used to verify permission boundaries across future modules

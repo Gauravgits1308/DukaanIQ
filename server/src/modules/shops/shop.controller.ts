@@ -1,11 +1,17 @@
 import type { Request, Response } from 'express';
-import type { CreateShopRequest, UpdateOnboardingStatusRequest } from '@dukaaniq/contracts';
+import type {
+  CreateShopRequest,
+  UpdateOnboardingStatusRequest,
+  UpdateShopSettingsRequest,
+} from '@dukaaniq/contracts';
 import { AppError } from '../../shared/errors/AppError.js';
 import {
   createShopWithOwner,
   getShopForMember,
+  getShopSettings,
   listUserShops,
   updateShopOnboardingStatus,
+  updateShopSettings,
 } from './shop.service.js';
 
 export async function createShopHandler(req: Request, res: Response): Promise<void> {
@@ -57,4 +63,27 @@ export async function updateOnboardingHandler(req: Request, res: Response): Prom
   const { onboardingStatus } = req.body as UpdateOnboardingStatusRequest;
   const shop = await updateShopOnboardingStatus(req.tenant.shopId, onboardingStatus);
   res.status(200).json({ shop });
+}
+
+export async function getShopSettingsHandler(req: Request, res: Response): Promise<void> {
+  if (!req.tenant) {
+    throw new AppError('Tenant context required.', 403, 'MEMBERSHIP_REQUIRED');
+  }
+
+  const settings = await getShopSettings(req.tenant.shopId);
+  res.status(200).json({ settings });
+}
+
+export async function updateShopSettingsHandler(req: Request, res: Response): Promise<void> {
+  if (!req.tenant) {
+    throw new AppError('Tenant context required.', 403, 'MEMBERSHIP_REQUIRED');
+  }
+  if (!req.auth) {
+    throw new AppError('Authentication required.', 401, 'UNAUTHENTICATED');
+  }
+
+  const body = req.body as UpdateShopSettingsRequest;
+  const requestId = typeof res.locals.requestId === 'string' ? res.locals.requestId : undefined;
+  const result = await updateShopSettings(req.tenant.shopId, req.auth.userId, body, requestId);
+  res.status(200).json(result);
 }

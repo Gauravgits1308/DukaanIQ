@@ -227,3 +227,181 @@ export const createShopResponseSchema = z.object({
   }),
 });
 export type CreateShopResponse = z.infer<typeof createShopResponseSchema>;
+
+// --- Phase 22A: Persistent Shop Settings ---
+
+export const READ_ONLY_INVOICE_PREFIXES = ['INV', 'BOS', 'SAL', 'RET'] as const;
+
+export const shopLanguageSchema = z.enum(['en', 'hi']);
+export type ShopLanguage = z.infer<typeof shopLanguageSchema>;
+
+export const DEFAULT_SHOP_REGIONAL_SETTINGS = {
+  currency: 'INR',
+  timezone: 'Asia/Kolkata',
+  dateFormat: 'DD/MM/YYYY',
+  numberFormat: 'en-IN',
+  defaultLanguage: 'en',
+} as const;
+
+export const DEFAULT_SHOP_BILLING_SETTINGS = {
+  invoiceDisplayName: null as string | null,
+  invoiceFooter: null as string | null,
+  showGstinOnInvoice: true,
+  showPhoneOnInvoice: true,
+} as const;
+
+export const DEFAULT_SHOP_INVENTORY_SETTINGS = {
+  defaultLowStockThresholdMilli: 5000,
+  expiryTrackingEnabled: false,
+  expiryHintLeadDays: 30,
+} as const;
+
+export const shopRegionalSettingsDtoSchema = z.object({
+  currency: z.literal('INR'),
+  timezone: z.literal('Asia/Kolkata'),
+  dateFormat: z.literal('DD/MM/YYYY'),
+  numberFormat: z.literal('en-IN'),
+  defaultLanguage: shopLanguageSchema,
+});
+export type ShopRegionalSettingsDto = z.infer<typeof shopRegionalSettingsDtoSchema>;
+
+export const shopBillingSettingsDtoSchema = z.object({
+  invoiceDisplayName: z.string().nullable(),
+  invoiceFooter: z.string().nullable(),
+  showGstinOnInvoice: z.boolean(),
+  showPhoneOnInvoice: z.boolean(),
+});
+export type ShopBillingSettingsDto = z.infer<typeof shopBillingSettingsDtoSchema>;
+
+export const shopInventorySettingsDtoSchema = z.object({
+  defaultLowStockThresholdMilli: z.number().int().nonnegative(),
+  expiryTrackingEnabled: z.boolean(),
+  expiryHintLeadDays: z.number().int().positive(),
+});
+export type ShopInventorySettingsDto = z.infer<typeof shopInventorySettingsDtoSchema>;
+
+export const shopSettingsConstraintsSchema = z.object({
+  invoicePrefixes: z.array(z.enum(READ_ONLY_INVOICE_PREFIXES)),
+  negativeStockAllowed: z.literal(false),
+  currency: z.literal('INR'),
+  timezone: z.literal('Asia/Kolkata'),
+  dateFormat: z.literal('DD/MM/YYYY'),
+});
+export type ShopSettingsConstraintsDto = z.infer<typeof shopSettingsConstraintsSchema>;
+
+export const shopSettingsDtoSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  profile: z.object({
+    name: z.string(),
+    shopType: shopTypeSchema,
+    businessCategory: businessCategorySchema,
+    contactPhone: z.string(),
+    contactEmail: z.string().nullable(),
+    address: z.string(),
+    city: z.string(),
+    state: z.string(),
+    pincode: z.string(),
+    gstin: z.string().nullable(),
+    openingHours: z.string(),
+    weeklySchedule: z.string(),
+  }),
+  regionalSettings: shopRegionalSettingsDtoSchema,
+  billingPreferences: z.object({
+    billingPreference: billingPreferenceSchema,
+    taxConfig: taxConfigSchema,
+    invoiceDisplayName: z.string().nullable(),
+    invoiceFooter: z.string().nullable(),
+    showGstinOnInvoice: z.boolean(),
+    showPhoneOnInvoice: z.boolean(),
+  }),
+  inventorySettings: shopInventorySettingsDtoSchema,
+  constraints: shopSettingsConstraintsSchema,
+  updatedAt: z.iso.datetime(),
+});
+export type ShopSettingsDto = z.infer<typeof shopSettingsDtoSchema>;
+
+const nullableTrimmedGstinSchema = z
+  .union([z.string(), z.null()])
+  .transform((val) => {
+    if (val === null) return null;
+    const trimmed = val.trim().toUpperCase();
+    return trimmed === '' ? null : trimmed;
+  })
+  .refine(
+    (val) => val === null || /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(val),
+    'Enter a valid 15-character GSTIN or null to clear.',
+  );
+
+const nullableTrimmedEmailSchema = z
+  .union([z.string(), z.null()])
+  .transform((val) => {
+    if (val === null) return null;
+    const trimmed = val.trim().toLowerCase();
+    return trimmed === '' ? null : trimmed;
+  })
+  .refine((val) => val === null || z.email().safeParse(val).success, 'Enter a valid email.');
+
+const nullableTrimmedText = (maxLen: number) =>
+  z
+    .union([z.string(), z.null()])
+    .transform((val) => {
+      if (val === null) return null;
+      const trimmed = val.trim();
+      return trimmed === '' ? null : trimmed;
+    })
+    .refine((val) => val === null || val.length <= maxLen, `Must be at most ${maxLen} characters.`);
+
+export const updateShopSettingsRequestSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Shop name must be at least 2 characters.').max(120).optional(),
+    shopType: shopTypeSchema.optional(),
+    businessCategory: businessCategorySchema.optional(),
+    contactPhone: indianPhoneSchema.optional(),
+    contactEmail: nullableTrimmedEmailSchema.optional(),
+    address: z.string().trim().min(5, 'Enter the shop street address.').max(250).optional(),
+    city: z.string().trim().min(2, 'Enter the city name.').max(80).optional(),
+    state: z.enum(INDIAN_STATES).optional(),
+    pincode: pincodeSchema.optional(),
+    gstin: nullableTrimmedGstinSchema.optional(),
+    billingPreference: billingPreferenceSchema.optional(),
+    taxConfig: taxConfigSchema.optional(),
+    openingHours: z.string().trim().min(2).max(60).optional(),
+    weeklySchedule: z.string().trim().min(2).max(60).optional(),
+    regionalSettings: z
+      .object({
+        defaultLanguage: shopLanguageSchema.optional(),
+      })
+      .strict()
+      .optional(),
+    billingSettings: z
+      .object({
+        invoiceDisplayName: nullableTrimmedText(120).optional(),
+        invoiceFooter: nullableTrimmedText(240).optional(),
+        showGstinOnInvoice: z.boolean().optional(),
+        showPhoneOnInvoice: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+    inventorySettings: z
+      .object({
+        defaultLowStockThresholdMilli: z.number().int().min(0).max(1_000_000_000).optional(),
+        expiryTrackingEnabled: z.boolean().optional(),
+        expiryHintLeadDays: z.number().int().min(1).max(365).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type UpdateShopSettingsRequest = z.infer<typeof updateShopSettingsRequestSchema>;
+
+export const shopSettingsResponseSchema = z.object({
+  settings: shopSettingsDtoSchema,
+});
+export type ShopSettingsResponse = z.infer<typeof shopSettingsResponseSchema>;
+
+export const updateShopSettingsResponseSchema = z.object({
+  settings: shopSettingsDtoSchema,
+  changed: z.boolean(),
+});
+export type UpdateShopSettingsResponse = z.infer<typeof updateShopSettingsResponseSchema>;

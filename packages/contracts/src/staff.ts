@@ -14,12 +14,14 @@ export const AUDIT_ACTIONS = [
   'STAFF_INVITATION_ACCEPTED',
   'STAFF_ROLE_CHANGED',
   'STAFF_ACCESS_REVOKED',
+  'SHOP_SETTINGS_UPDATED',
+  'SHOP_TAX_CONFIG_UPDATED',
 ] as const;
 
 export const auditActionSchema = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof auditActionSchema>;
 
-export const auditTargetTypeSchema = z.enum(['SHOP_MEMBERSHIP', 'STAFF_INVITATION']);
+export const auditTargetTypeSchema = z.enum(['SHOP_MEMBERSHIP', 'STAFF_INVITATION', 'SHOP']);
 export type AuditTargetType = z.infer<typeof auditTargetTypeSchema>;
 
 /** Safe staff membership DTO (excludes password hashes, tokens, and session fields). */

@@ -41,7 +41,7 @@ const auditLogSchema = new Schema(
     },
     targetType: {
       type: String,
-      enum: ['SHOP_MEMBERSHIP', 'STAFF_INVITATION'],
+      enum: ['SHOP_MEMBERSHIP', 'STAFF_INVITATION', 'SHOP'],
       required: true,
     },
     targetId: { type: Schema.Types.ObjectId, required: true },

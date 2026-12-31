@@ -52,6 +52,11 @@ import { SuppliersPage } from '../features/purchases/pages/SuppliersPage';
 import { BusinessSetupPage } from '../features/onboarding/pages/BusinessSetupPage';
 import { OnboardingCompletePage } from '../features/onboarding/pages/OnboardingCompletePage';
 import { ShopCreationPage } from '../features/onboarding/pages/ShopCreationPage';
+import { BillingGstSettingsPage } from '../features/settings/pages/BillingGstSettingsPage';
+import { BusinessProfileSettingsPage } from '../features/settings/pages/BusinessProfileSettingsPage';
+import { GeneralSettingsPage } from '../features/settings/pages/GeneralSettingsPage';
+import { InventorySettingsPage } from '../features/settings/pages/InventorySettingsPage';
+import { RegionalSettingsPage } from '../features/settings/pages/RegionalSettingsPage';
 import { InvitationAcceptPage } from '../features/staff/pages/InvitationAcceptPage';
 import { StaffActivityPage } from '../features/staff/pages/StaffActivityPage';
 import { StaffDetailPage } from '../features/staff/pages/StaffDetailPage';
@@ -192,10 +197,11 @@ export const router = createBrowserRouter([
         path: 'plan/*',
         element: <ModuleShellPage titleKey="subscription:title" icon="workspace_premium" />,
       },
-      {
-        path: 'settings/*',
-        element: <ModuleShellPage titleKey="settings:title" icon="settings" />,
-      },
+      { path: 'settings', element: <GeneralSettingsPage /> },
+      { path: 'settings/profile', element: <BusinessProfileSettingsPage /> },
+      { path: 'settings/regional', element: <RegionalSettingsPage /> },
+      { path: 'settings/billing', element: <BillingGstSettingsPage /> },
+      { path: 'settings/inventory', element: <InventorySettingsPage /> },
     ],
   },
   // Protected Staff Route Group
