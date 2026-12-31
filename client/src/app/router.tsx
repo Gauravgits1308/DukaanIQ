@@ -63,7 +63,7 @@ import { StaffDetailPage } from '../features/staff/pages/StaffDetailPage';
 import { StaffDirectoryPage } from '../features/staff/pages/StaffDirectoryPage';
 import { StaffInvitationsPage } from '../features/staff/pages/StaffInvitationsPage';
 import { TeamOverviewPage } from '../features/staff/pages/TeamOverviewPage';
-import { FoundationShowcasePage } from '../pages/FoundationShowcasePage';
+import { CashierDashboardPage, OwnerDashboardPage } from '../features/dashboard';
 import { ModuleShellPage } from '../pages/ModuleShellPage';
 import { RedirectIfAuthenticated, RequireAuth, RequireShop } from './guards/RouteGuards';
 
@@ -141,7 +141,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
-      { path: 'dashboard', element: <FoundationShowcasePage /> },
+      { path: 'dashboard', element: <OwnerDashboardPage /> },
       { path: 'inventory', element: <InventoryOverviewPage /> },
       { path: 'inventory/products', element: <ProductCataloguePage /> },
       { path: 'inventory/products/new', element: <ProductFormPage /> },
@@ -214,10 +214,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <Navigate to="dashboard" replace /> },
-      {
-        path: 'dashboard',
-        element: <ModuleShellPage titleKey="dashboard:title" icon="dashboard" />,
-      },
+      { path: 'dashboard', element: <CashierDashboardPage /> },
       { path: 'pos', element: <PosWorkspacePage /> },
       { path: 'held-bills', element: <HeldBillsPage /> },
       { path: 'sales', element: <SalesListPage /> },
