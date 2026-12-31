@@ -591,4 +591,79 @@ describe('Phase 22E — Real BI Dashboard Frontend', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('Daily Sales Trend')).toBeInTheDocument();
   });
+
+  it('never leaks previous shop dashboard data while switching shops or on mismatched shopId payload', async () => {
+    let resolveShopB!: (value: DashboardFullResponse) => void;
+    const shopBPromise = new Promise<DashboardFullResponse>((resolve) => {
+      resolveShopB = resolve;
+    });
+    const spy = vi.spyOn(dashboardApi, 'getDashboardApi').mockImplementation((sid) => {
+      if (sid === SHOP_ID) return Promise.resolve(fullSample);
+      return shopBPromise;
+    });
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+    });
+    const shopBId = 'shop_22e_2';
+    const membershipA = makeAuth('SHOP_OWNER').memberships[0]!;
+    const membershipB = {
+      ...membershipA,
+      membershipId: 'mem_2',
+      shopId: shopBId,
+      shop: { ...membershipA.shop, id: shopBId, name: 'Shop Two Mart' },
+    };
+    const authValue: AuthContextValue = {
+      ...makeAuth('SHOP_OWNER'),
+      memberships: [membershipA, membershipB],
+      getMembershipForShop: (sid) =>
+        sid === SHOP_ID ? membershipA : sid === shopBId ? membershipB : undefined,
+      hasPermission: (sid, perm) =>
+        (sid === SHOP_ID || sid === shopBId) && membershipA.permissions.includes(perm),
+    };
+
+    const { rerender } = render(
+      <ThemeContext.Provider value={{ mode: 'light', resolvedTheme: 'light', setMode: vi.fn() }}>
+        <QueryClientProvider client={queryClient}>
+          <AuthContext.Provider value={authValue}>
+            <MemoryRouter initialEntries={[`/app/${SHOP_ID}/dashboard`]}>
+              <Routes>
+                <Route path="/app/:shopId/dashboard" element={<OwnerDashboardPage />} />
+              </Routes>
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </ThemeContext.Provider>,
+    );
+
+    expect(await screen.findByText('Bharat Wholesale')).toBeInTheDocument();
+
+    // Switch router to Shop B while Shop B fetch is still pending — Shop A data MUST disappear!
+    rerender(
+      <ThemeContext.Provider value={{ mode: 'light', resolvedTheme: 'light', setMode: vi.fn() }}>
+        <QueryClientProvider client={queryClient}>
+          <AuthContext.Provider value={authValue}>
+            <MemoryRouter key="shop-b" initialEntries={[`/app/${shopBId}/dashboard`]}>
+              <Routes>
+                <Route path="/app/:shopId/dashboard" element={<OwnerDashboardPage />} />
+              </Routes>
+            </MemoryRouter>
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </ThemeContext.Provider>,
+    );
+
+    await waitFor(() => {
+      expect(spy).toHaveBeenCalledWith(shopBId, { preset: 'last7' });
+    });
+    expect(screen.queryByText('Bharat Wholesale')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+
+    // If a corrupt/spoofed response returns Shop A's shopId for Shop B, show safe malformed error
+    resolveShopB({ ...fullSample, shopId: SHOP_ID });
+    expect(
+      await screen.findByText('Received unexpected data from the dashboard service. Please retry.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Bharat Wholesale')).not.toBeInTheDocument();
+  });
 });

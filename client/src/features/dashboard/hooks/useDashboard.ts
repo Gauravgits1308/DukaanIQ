@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ZodError } from 'zod';
 import { ApiClientError } from '../../../lib/apiClient';
 import {
@@ -27,7 +27,9 @@ export function useDashboardQuery(
     queryFn: () => getDashboardApi(shopId, params),
     enabled: Boolean(shopId) && (options?.enabled ?? true),
     staleTime: 60_000,
-    placeholderData: keepPreviousData,
+    // Preserve previous data only within the same shopId so switching shops never displays stale cross-shop metrics.
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === shopId ? previousData : undefined,
     retry: shouldRetryDashboardError,
   });
 }

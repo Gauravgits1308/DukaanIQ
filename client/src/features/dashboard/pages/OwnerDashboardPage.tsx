@@ -40,7 +40,8 @@ export function OwnerDashboardPage() {
   const [filter, setFilter] = useState<DashboardFilterParams>({ preset: 'last7' });
 
   const query = useDashboardQuery(shopId, filter);
-  const data = query.data;
+  const hasShopMismatch = Boolean(query.data && query.data.shopId !== shopId);
+  const data = query.data && !hasShopMismatch ? query.data : undefined;
 
   const isAuthError =
     query.error instanceof ApiClientError &&
@@ -78,6 +79,10 @@ export function OwnerDashboardPage() {
           description={resolveErrorMessage(query.error, t)}
           onRetry={isAuthError ? undefined : () => void query.refetch()}
         />
+      )}
+
+      {hasShopMismatch && (
+        <ErrorState title={t('bi.errors.title')} description={t('bi.errors.malformed')} />
       )}
 
       {data && data.accessTier !== 'FULL' && (
